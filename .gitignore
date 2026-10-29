@@ -1,0 +1,15 @@
+# Secrets and local data: never committed
+.env
+.env.*
+!.env.example
+data/raw/
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

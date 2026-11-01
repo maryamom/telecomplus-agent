@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     # Defaults wait about two minutes in total, longer than a per-minute limit window.
     llm_max_retries: int = Field(default=6, ge=0)
     llm_backoff_seconds: float = Field(default=2.0, gt=0)
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
 
 
 @lru_cache

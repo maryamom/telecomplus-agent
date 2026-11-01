@@ -195,7 +195,12 @@ def complete(
 
     def call(api_key: str | None) -> Any:
         return litellm.completion(
-            model=model, messages=messages, api_key=api_key, **NO_LIBRARY_RETRIES, **options
+            model=model,
+            messages=messages,
+            api_key=api_key,
+            timeout=settings.llm_timeout_seconds,
+            **NO_LIBRARY_RETRIES,
+            **options,
         )
 
     content: str | None = _send(role, model, settings, call).choices[0].message.content
@@ -212,7 +217,13 @@ def embed(texts: list[str]) -> list[list[float]]:
     model = settings.model_embedding
 
     def call(api_key: str | None) -> Any:
-        return litellm.embedding(model=model, input=texts, api_key=api_key, **NO_LIBRARY_RETRIES)
+        return litellm.embedding(
+            model=model,
+            input=texts,
+            api_key=api_key,
+            timeout=settings.llm_timeout_seconds,
+            **NO_LIBRARY_RETRIES,
+        )
 
     items = _send(EMBEDDING_ROLE, model, settings, call).data
     return [item["embedding"] for item in sorted(items, key=lambda item: item["index"])]

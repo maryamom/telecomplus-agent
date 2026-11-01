@@ -152,6 +152,30 @@ def test_provider_of_rejects_unknown_provider(model: str) -> None:
         llm.provider_of(model)
 
 
+def test_calls_use_the_configured_timeout(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_settings(monkeypatch, llm_timeout_seconds=5.0, mistral_rpm=1000)
+    fake_llm.script("ok")
+
+    llm.complete("router", MESSAGES)
+    llm.embed(["a"])
+
+    assert fake_llm.calls[0]["timeout"] == 5.0
+    assert fake_llm.embedding_calls[0]["timeout"] == 5.0
+
+
+def test_timeout_is_not_retried(fake_llm: FakeLLM) -> None:
+    fake_llm.script(
+        litellm.Timeout(message="slow", model="mistral/m", llm_provider="mistral"), "never reached"
+    )
+
+    with pytest.raises(litellm.Timeout):
+        llm.complete("router", MESSAGES)
+
+    assert len(fake_llm.calls) == 1
+
+
 def test_rate_limited_call_is_retried_with_exponential_backoff(fake_llm: FakeLLM) -> None:
     fake_llm.script(rate_limit_error(), rate_limit_error(), rate_limit_error(), "ok")
 

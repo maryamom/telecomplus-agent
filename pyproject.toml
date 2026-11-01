@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Multi-agent customer-support assistant for a fictional telecom operator (TelecomPlus)."
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "langfuse>=5.1.0",
+    "litellm>=1.106.6",
     "pydantic>=2.14.2",
     "pydantic-settings>=2.16.2",
 ]

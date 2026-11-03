@@ -11,6 +11,7 @@ down:
 
 load-data:
 	uv run python -m data.load_postgres
+	uv run python -m data.index_faq --query "modes de paiement"
 
 lint:
 	uv run ruff check .

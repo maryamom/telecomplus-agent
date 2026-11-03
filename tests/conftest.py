@@ -23,7 +23,8 @@ class FakeLLM:
     """Stands in for LiteLLM under `common.llm`, whatever way callers import that module.
 
     `script()` queues what the next `complete` calls return: text, a Pydantic object (sent back as
-    JSON, like structured output) or an exception to raise. An unscripted call fails the test.
+    JSON, like structured output), an `llm.ToolTurn` (tool calls) or an exception to raise.
+    An unscripted call fails the test.
     """
 
     def __init__(self) -> None:
@@ -36,15 +37,28 @@ class FakeLLM:
         self.responses.extend(responses)
 
     def completion(self, **kwargs: Any) -> SimpleNamespace:
-        self.calls.append(kwargs)
+        # Messages are copied: callers keep appending to the same list.
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
         if not self.responses:
             raise AssertionError("fake_llm: complete() called with no scripted response left")
         response = self.responses.popleft()
         if isinstance(response, Exception):
             raise response
-        content = response.model_dump_json() if isinstance(response, BaseModel) else response
+        if isinstance(response, llm.ToolTurn):
+            message = SimpleNamespace(
+                content=response.content,
+                tool_calls=[
+                    SimpleNamespace(
+                        id=c.id, function=SimpleNamespace(name=c.name, arguments=c.arguments)
+                    )
+                    for c in response.tool_calls
+                ],
+            )
+        else:
+            content = response.model_dump_json() if isinstance(response, BaseModel) else response
+            message = SimpleNamespace(content=content, tool_calls=None)
         return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+            choices=[SimpleNamespace(message=message)],
             usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
         )
 

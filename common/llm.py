@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from typing import Any, Literal, TypeVar, get_args, overload
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from common.settings import Settings, get_settings
 
@@ -42,6 +42,39 @@ NO_LIBRARY_RETRIES: dict[str, Any] = {"num_retries": 0, "max_retries": 0}
 
 class LLMResponseError(RuntimeError):
     """The provider answered without any usable content."""
+
+
+class ToolCall(BaseModel):
+    """One function call requested by the model. `arguments` is the raw JSON text it wrote."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    name: str
+    arguments: str
+
+
+class ToolTurn(BaseModel):
+    """One model turn when tools are offered: text, tool calls, or both."""
+
+    model_config = ConfigDict(frozen=True)
+
+    content: str | None = None
+    tool_calls: list[ToolCall] = Field(default_factory=list)
+
+    def as_message(self) -> dict[str, Any]:
+        """The assistant message to append to the conversation before the tool results."""
+        message: dict[str, Any] = {"role": "assistant", "content": self.content or ""}
+        if self.tool_calls:
+            message["tool_calls"] = [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {"name": call.name, "arguments": call.arguments},
+                }
+                for call in self.tool_calls
+            ]
+        return message
 
 
 class RateLimiter:
@@ -207,6 +240,46 @@ def complete(
     if not content:
         raise LLMResponseError(f"empty answer from {model}")
     return content if response_model is None else response_model.model_validate_json(content)
+
+
+def complete_with_tools(
+    role: ChatRole,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+    tool_choice: Literal["auto", "none"] = "auto",
+) -> ToolTurn:
+    """Return the model's next turn when it may call `tools` (OpenAI function schemas).
+
+    With `tool_choice="none"` the model must answer in text. Raises LLMResponseError when the
+    turn has neither text nor tool calls, and litellm.RateLimitError once retries are exhausted.
+    """
+    if not tools:
+        raise ValueError("complete_with_tools needs at least one tool")
+    settings = get_settings()
+    model = model_for(role, settings)
+
+    def call(api_key: str | None) -> Any:
+        return litellm.completion(
+            model=model,
+            messages=messages,
+            tools=tools,
+            tool_choice=tool_choice,
+            api_key=api_key,
+            timeout=settings.llm_timeout_seconds,
+            **NO_LIBRARY_RETRIES,
+        )
+
+    message = _send(role, model, settings, call).choices[0].message
+    turn = ToolTurn(
+        content=message.content or None,
+        tool_calls=[
+            ToolCall(id=c.id, name=c.function.name, arguments=c.function.arguments or "{}")
+            for c in getattr(message, "tool_calls", None) or []
+        ],
+    )
+    if turn.content is None and not turn.tool_calls:
+        raise LLMResponseError(f"empty answer from {model}")
+    return turn
 
 
 def embed(texts: list[str]) -> list[list[float]]:

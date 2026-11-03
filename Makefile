@@ -1,4 +1,4 @@
-.PHONY: install up down lint type test check test-db eval-smoke eval-full
+.PHONY: install up down load-data lint type test check test-db eval-smoke eval-full
 
 install:
 	uv sync --all-extras
@@ -8,6 +8,9 @@ up:
 
 down:
 	docker compose down
+
+load-data:
+	uv run python -m data.load_postgres
 
 lint:
 	uv run ruff check .

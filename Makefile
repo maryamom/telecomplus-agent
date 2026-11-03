@@ -1,4 +1,4 @@
-.PHONY: install up down load-data lint type test check test-db eval-smoke eval-full
+.PHONY: install up down load-data lint type test check test-db eval-smoke eval-full metrics
 
 install:
 	uv sync --all-extras
@@ -18,7 +18,7 @@ lint:
 	uv run ruff format --check .
 
 type:
-	uv run mypy common data sql_engine mcp_server agent api evals
+	uv run mypy common data sql_engine mcp_server agent api evals scripts
 
 test:
 	uv run pytest -q -m "not db and not llm"
@@ -33,3 +33,6 @@ eval-smoke:
 
 eval-full:
 	uv run python -m evals.run_eval --set full --runs 5
+
+metrics:
+	uv run python -m scripts.build_metrics

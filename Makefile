@@ -1,4 +1,4 @@
-.PHONY: install up down load-data lint type test check test-db eval-smoke eval-full metrics
+.PHONY: install up down load-data lint type test check test-db phase0 eval-smoke eval-full metrics
 
 install:
 	uv sync --all-extras
@@ -27,6 +27,10 @@ check: lint type test
 
 test-db:
 	uv run pytest -q -m db
+
+phase0:
+	uv run python -m evals.phase0_baseline
+	uv run python -m scripts.build_metrics
 
 eval-smoke:
 	uv run python -m evals.run_eval --set smoke --runs 1

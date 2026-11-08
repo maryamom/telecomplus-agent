@@ -11,6 +11,8 @@ from common import llm
 from common.settings import Settings
 from tests.conftest import EMBEDDING_DIM, FakeLLM, fake_vector
 
+SYNTH_PROVIDER = llm.provider_of(Settings(_env_file=None).model_synthesizer)
+
 MESSAGES = [{"role": "user", "content": "secret customer question"}]
 
 
@@ -226,6 +228,112 @@ def test_each_retry_goes_through_the_rate_limiter(
     llm.complete("judge", MESSAGES)
 
     assert acquired == [("groq", 7), ("groq", 7)]
+
+
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "run_sql",
+            "description": "Run a query.",
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}}},
+        },
+    }
+]
+
+
+def sql_turn(call_id: str = "call1") -> llm.ToolTurn:
+    call = llm.ToolCall(id=call_id, name="run_sql", arguments='{"query": "SELECT 1"}')
+    return llm.ToolTurn(tool_calls=[call])
+
+
+def test_complete_with_tools_returns_tool_calls(fake_llm: FakeLLM) -> None:
+    fake_llm.script(sql_turn())
+
+    turn = llm.complete_with_tools("synthesizer", [], TOOLS)
+
+    assert turn.tool_calls == [
+        llm.ToolCall(id="call1", name="run_sql", arguments='{"query": "SELECT 1"}')
+    ]
+    assert fake_llm.calls[0]["tools"] == TOOLS
+    assert fake_llm.calls[0]["tool_choice"] == "auto"
+    assert fake_llm.calls[0]["model"] == llm.get_settings().model_synthesizer
+
+
+def test_complete_with_tools_returns_text(fake_llm: FakeLLM) -> None:
+    fake_llm.script("bonjour")
+
+    assert llm.complete_with_tools("synthesizer", [], TOOLS).content == "bonjour"
+
+
+def test_complete_with_tools_rejects_an_empty_turn(fake_llm: FakeLLM) -> None:
+    fake_llm.script(llm.ToolTurn())
+
+    with pytest.raises(llm.LLMResponseError):
+        llm.complete_with_tools("synthesizer", [], TOOLS)
+
+
+def test_complete_with_tools_needs_tools(fake_llm: FakeLLM) -> None:
+    with pytest.raises(ValueError, match="at least one tool"):
+        llm.complete_with_tools("synthesizer", [], [])
+
+
+def test_complete_with_tools_gives_an_id_to_calls_without_one(fake_llm: FakeLLM) -> None:
+    fake_llm.script(sql_turn(call_id=""))
+
+    turn = llm.complete_with_tools("synthesizer", [], TOOLS)
+
+    assert [c.id for c in turn.tool_calls] == ["call_0"]
+
+
+def test_complete_with_tools_retries_on_rate_limit(fake_llm: FakeLLM) -> None:
+    fake_llm.script(rate_limit_error(), rate_limit_error(), sql_turn())
+
+    turn = llm.complete_with_tools("synthesizer", [], TOOLS)
+
+    assert turn.tool_calls[0].name == "run_sql"
+    assert fake_llm.sleeps == [2.0, 4.0]
+
+
+def test_complete_with_tools_gives_up_after_the_retry_limit(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_settings(monkeypatch, llm_max_retries=1, **{f"{SYNTH_PROVIDER}_rpm": 1000})
+    fake_llm.script(rate_limit_error(), rate_limit_error(), sql_turn())
+
+    with pytest.raises(litellm.RateLimitError):
+        llm.complete_with_tools("synthesizer", [], TOOLS)
+
+    assert len(fake_llm.calls) == 2
+
+
+def test_complete_with_tools_goes_through_the_rate_limiter(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    acquired: list[tuple[str, int]] = []
+
+    class CountingLimiter:
+        def __init__(self, key: tuple[str, int]) -> None:
+            self.key = key
+
+        def acquire(self) -> None:
+            acquired.append(self.key)
+
+    monkeypatch.setattr(llm, "_limiter", lambda *key: CountingLimiter(key))
+    use_settings(monkeypatch, **{f"{SYNTH_PROVIDER}_rpm": 9})
+    fake_llm.script(sql_turn())
+
+    llm.complete_with_tools("synthesizer", [], TOOLS)
+
+    assert acquired == [(SYNTH_PROVIDER, 9)]
+
+
+def test_tool_turn_as_message_echoes_the_calls() -> None:
+    message = sql_turn().as_message()
+
+    assert message["role"] == "assistant"
+    assert message["tool_calls"][0]["id"] == "call1"
+    assert message["tool_calls"][0]["function"]["name"] == "run_sql"
 
 
 class FakeClock:

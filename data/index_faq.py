@@ -284,7 +284,14 @@ def search(conn: psycopg.Connection[Any], query: str, k: int = 3) -> list[FaqPas
     """The `k` chunks closest to `query`; `score` is the cosine similarity."""
     if not query.strip():
         raise ValueError("empty query")
-    vector = vector_literal(llm.embed([query])[0])
+    return search_by_vector(conn, llm.embed([query])[0], k)
+
+
+def search_by_vector(
+    conn: psycopg.Connection[Any], embedding: Sequence[float], k: int = 3
+) -> list[FaqPassage]:
+    """`search` for a query already embedded, so the embedding call can precede the connection."""
+    vector = vector_literal(embedding)
     rows = conn.execute(
         sql.SQL(
             "SELECT source_file, page, question, content, 1 - (embedding <=> %s::vector) "

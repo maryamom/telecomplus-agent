@@ -12,6 +12,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from typing import Any, Literal, TypeVar, get_args, overload
 
@@ -75,6 +76,33 @@ class ToolTurn(BaseModel):
                 for call in self.tool_calls
             ]
         return message
+
+
+class Usage(BaseModel):
+    """Tokens and cost of one successful provider call. `cost_usd` is None when LiteLLM's price
+    map does not know the model; it is LiteLLM's list price, not what a free tier bills."""
+
+    model_config = ConfigDict(frozen=True)
+
+    role: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+
+
+_usage_log: ContextVar[list[Usage] | None] = ContextVar("llm_usage_log", default=None)
+
+
+@contextmanager
+def track_usage() -> Iterator[list[Usage]]:
+    """Collect the `Usage` of every successful call made inside the block, in call order."""
+    log: list[Usage] = []
+    token = _usage_log.set(log)
+    try:
+        yield log
+    finally:
+        _usage_log.reset(token)
 
 
 class RateLimiter:
@@ -150,18 +178,23 @@ def _cost(response: Any) -> float | None:
         return None
 
 
-def _record_usage(generation: Any, response: Any) -> None:
-    if generation is None:
-        return
-    usage = response.usage
-    cost = _cost(response)
-    generation.update(
-        usage_details={
-            "input": getattr(usage, "prompt_tokens", 0) or 0,
-            "output": getattr(usage, "completion_tokens", 0) or 0,
-        },
-        cost_details=None if cost is None else {"total": cost},
+def _record_usage(generation: Any, role: str, model: str, response: Any) -> None:
+    """Send usage and cost to the Langfuse generation and to the active `track_usage` log."""
+    usage = getattr(response, "usage", None)
+    record = Usage(
+        role=role,
+        model=model,
+        input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+        output_tokens=getattr(usage, "completion_tokens", 0) or 0,
+        cost_usd=_cost(response),
     )
+    if (log := _usage_log.get()) is not None:
+        log.append(record)
+    if generation is not None:
+        generation.update(
+            usage_details={"input": record.input_tokens, "output": record.output_tokens},
+            cost_details=None if record.cost_usd is None else {"total": record.cost_usd},
+        )
 
 
 @contextmanager
@@ -195,7 +228,7 @@ def _send(role: str, model: str, settings: Settings, call: Callable[[str | None]
         try:
             with _generation(role, model, settings) as generation:
                 response = call(api_key or None)
-                _record_usage(generation, response)
+                _record_usage(generation, role, model, response)
                 return response
         except RateLimitError:
             if attempt >= settings.llm_max_retries:

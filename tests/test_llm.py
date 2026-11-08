@@ -468,6 +468,43 @@ def test_cost_is_traced_when_known(
     assert langfuse.generation.updates[0]["cost_details"] == {"total": 0.25}
 
 
+def test_track_usage_collects_every_successful_call(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(llm.litellm, "completion_cost", lambda **_: 0.25)
+    fake_llm.script("a", "b")
+
+    with llm.track_usage() as usage:
+        llm.complete("router", MESSAGES)
+        llm.embed(["x"])
+    llm.complete("router", MESSAGES)
+
+    assert [(u.role, u.model, u.cost_usd) for u in usage] == [
+        ("router", "mistral/mistral-small-latest", 0.25),
+        ("embedding", "mistral/mistral-embed", 0.25),
+    ]
+    assert usage[0].input_tokens == 1
+    assert usage[0].output_tokens == 1
+
+
+def test_track_usage_records_unknown_cost_as_none(fake_llm: FakeLLM) -> None:
+    fake_llm.script("a")
+
+    with llm.track_usage() as usage:
+        llm.complete("router", MESSAGES)
+
+    assert usage[0].cost_usd is None
+
+
+def test_track_usage_skips_failed_calls(fake_llm: FakeLLM) -> None:
+    fake_llm.script(TimeoutError("down"))
+
+    with llm.track_usage() as usage, pytest.raises(TimeoutError):
+        llm.complete("router", MESSAGES)
+
+    assert usage == []
+
+
 def test_failed_attempt_is_traced_as_error_without_provider_text(
     fake_llm: FakeLLM, langfuse: FakeLangfuse
 ) -> None:

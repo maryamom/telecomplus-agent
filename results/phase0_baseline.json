@@ -1,0 +1,568 @@
+{
+  "date": "2026-11-08",
+  "agent": "baseline",
+  "models": {
+    "synthesizer": "mistral/mistral-large-4",
+    "judge": "groq/openai/gpt-oss-120b"
+  },
+  "grader": "model judgements (role judge), not human labels",
+  "score_scale": "0-2",
+  "n_questions": 25,
+  "score": 1.96,
+  "score_by_difficulty": {
+    "Difficile": {
+      "mean": 1.667,
+      "n": 3
+    },
+    "Facile": {
+      "mean": 2.0,
+      "n": 7
+    },
+    "Moyen": {
+      "mean": 2.0,
+      "n": 11
+    },
+    "Très Difficile": {
+      "mean": 2.0,
+      "n": 4
+    }
+  },
+  "agent_errors": 0,
+  "cost_per_question_usd": 0.0033077256,
+  "calls_without_price": 0,
+  "judge_cost_total_usd": 0.0,
+  "p50_ms": 11720.1,
+  "p95_ms": 25243.8,
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Quels modes de paiement acceptez-vous ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Facturation",
+      "customer_id": 1,
+      "answer": "Nous acceptons les paiements par **carte bancaire**, **prélèvement automatique**, **virement bancaire** et **PayPal**. Le prélèvement automatique vous garantit de ne jamais manquer une échéance.",
+      "sources": [
+        "FAQ_Facturation_et_Paiements.pdf p.7",
+        "FAQ_Facturation_et_Paiements.pdf p.4",
+        "FAQ_Compte_Client.pdf p.3",
+        "FAQ_Catalogue_Telephones.pdf p.7"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes all accepted payment methods and correctly states the benefit of automatic debit, matching the expected answer.",
+      "latency_ms": 7974.4,
+      "cost_usd": 0.0015739,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q02",
+      "question": "Comment puis-je consulter ma facture en ligne ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Facturation",
+      "customer_id": 1,
+      "answer": "Vous pouvez consulter vos factures en vous connectant à votre **espace client** sur notre site web ou via l'**application mobile**. Toutes vos factures sont disponibles dans la section **« Mes factures »** pendant **24 mois**.\n\n💡 Si vous n'avez pas encore d'espace client, créez-en un sur notre site web en cliquant sur « Mon compte » puis « Créer un compte », avec votre numéro de téléphone et votre numéro client (figurant sur votre contrat ou facture).",
+      "sources": [
+        "FAQ_Facturation_et_Paiements.pdf p.7",
+        "FAQ_Compte_Client.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant provides all expected details and adds correct supplemental information without contradicting anything.",
+      "latency_ms": 3280.2,
+      "cost_usd": 0.0016354999999999998,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q03",
+      "question": "Puis-je partager mon forfait data avec ma famille ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Forfaits",
+      "customer_id": 1,
+      "answer": "Oui — TelecomPlus propose des **forfaits famille** qui permettent de partager un même pool de données entre plusieurs lignes. Pour en bénéficier, il faut contacter le service client (3900, appel gratuit) ou passer par votre espace client pour souscrire une offre multi-lignes.\n\nConcernant votre abonnement actuel : vous avez le forfait **« Essentiel 5GB »** (5 Go de data, **9,99 €/mois**, statut « Actif - Engagé », du 2025-03-12 au 2026-03-07). La FAQ ne précise pas si ce forfait précis inclut le partage de données : pour savoir si vous pouvez l'activer sur votre ligne ou si vous devez passer à une offre famille, le plus simple est de contacter le **3900** ou de vérifier dans votre espace client, où vous pouvez aussi changer de forfait à tout moment.",
+      "sources": [
+        "FAQ_Forfaits_et_Abonnements.pdf p.7",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "SQL: SELECT abonnement_id, nom_forfait, data_mensuel_gb, prix_mensuel, statut, date_debut, date_fin FROM abonnements WHERE client_id = 1"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes all key points: family plans exist, allow sharing data, and advises contacting customer service for details, matching the expected answer.",
+      "latency_ms": 16553.6,
+      "cost_usd": 0.0036610999999999996,
+      "llm_calls": 6,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q04",
+      "question": "Comment activer le roaming international ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Roaming",
+      "customer_id": 1,
+      "answer": "D'après notre FAQ, le **roaming international est généralement activé par défaut** sur votre ligne.\n\nPour vérifier son statut, vous pouvez :\n- consulter votre **espace client**, ou\n- appeler le **service client**.\n\n💡 Quelques conseils avant de voyager :\n- Dans l'**Union Européenne**, vous bénéficiez du « roaming comme à la maison » : vous utilisez votre forfait sans surcoût, selon les limites de votre contrat.\n- **Hors Europe**, pensez à vérifier les tarifs, ou souscrivez un **pass international journalier/hebdomadaire** depuis votre espace client. Sinon, désactivez les données mobiles et utilisez le WiFi.",
+      "sources": [
+        "FAQ_Roaming_International.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes all expected points—default activation, how to check status via client portal or call, and reminder to check tariffs—plus extra helpful details.",
+      "latency_ms": 4065.1,
+      "cost_usd": 0.0016535,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q05",
+      "question": "Quels sont les tarifs de roaming en Europe ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Roaming",
+      "customer_id": 1,
+      "answer": "Voici les tarifs de roaming en Europe selon notre FAQ :\n\n**Dans l'Union européenne**, vous bénéficiez du « roaming comme à la maison » : vous utilisez votre forfait français **sans surcoût** dans tous les pays de l'UE, dans la limite de votre contrat (votre quota de data, minutes et SMS habituel s'applique).\n\nQuelques précisions utiles :\n- Le **roaming international est généralement activé par défaut** ; vous pouvez vérifier son statut dans votre espace client ou en appelant le service client.\n- **Au-delà de votre forfait data** (même en Europe), la consommation supplémentaire peut être facturée au Mo selon les conditions de votre contrat, avec des alertes SMS à 80 % et 100 % de consommation.\n- **Hors Europe** (Suisse, Royaume-Uni, etc. selon la zone), ce n'est plus inclus : nous recommandons de désactiver les données mobiles et d'utiliser le WiFi, ou de souscrire un pass international journalier/hebdomadaire depuis votre espace client.\n\nSi vous me dites dans quel pays vous voyagez, je peux vérifier les détails applicables à votre situation.",
+      "sources": [
+        "FAQ_Roaming_International.pdf p.2",
+        "FAQ_Forfaits_et_Abonnements.pdf p.7"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant fully includes the expected information about EU roaming 'as home' with no extra cost and contract limits, and adds consistent extra details without contradiction.",
+      "latency_ms": 10075.9,
+      "cost_usd": 0.0040371999999999995,
+      "llm_calls": 7,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q06",
+      "question": "J'ai oublié mon mot de passe, que faire ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Compte Client",
+      "customer_id": 1,
+      "answer": "Sur la page de connexion, cliquez sur **« Mot de passe oublié »** : vous recevrez un lien de réinitialisation par **email ou SMS**. Suivez simplement les instructions reçues pour créer un nouveau mot de passe.",
+      "sources": [
+        "FAQ_Compte_Client.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes all required steps—clicking 'Mot de passe oublié', receiving a reset link via email or SMS, and following instructions to set a new password—matching the expected answer.",
+      "latency_ms": 3218.9,
+      "cost_usd": 0.0012134,
+      "llm_calls": 3,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q07",
+      "question": "Comment configurer mes MMS ?",
+      "difficulty": "Facile",
+      "data_source": "RAG - FAQ Support Technique",
+      "customer_id": 1,
+      "answer": "D'après notre FAQ, les paramètres MMS sont généralement **configurés automatiquement**.\n\nSi ce n'est pas le cas pour votre téléphone, voici la procédure :\n- Rendez-vous dans **Réglages > Réseau mobile > Noms des points d'accès (APN)**\n- Ajoutez notre configuration, disponible sur notre site **www.telecomplus.fr**\n\nSi le problème persiste après cette manipulation, n'hésitez pas à contacter notre Service Client au **3900** (appel gratuit, disponible 7j/7 de 8h à 20h) ou via l'espace client sur www.telecomplus.fr/mon-compte.",
+      "sources": [
+        "FAQ_Support_Technique.pdf p.11",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "FAQ_Compte_Client.pdf p.3",
+        "FAQ_Roaming_International.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant includes the automatic configuration note and the exact navigation steps to add the MMS configuration from the site, matching the expected answer and adding no contradictory information.",
+      "latency_ms": 16449.0,
+      "cost_usd": 0.0017484999999999998,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q08",
+      "question": "Quel est le prix de l'iPhone 15 en 256GB ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Tableau)",
+      "customer_id": 1,
+      "answer": "Selon notre catalogue téléphones, l'**iPhone 15 en 256 Go est à 1099 € TTC** (prix public conseillé).\n\nPour mémoire, les autres capacités de l'iPhone 15 sont : 128 Go à 969 € et 512 Go à 1359 €. Des réductions peuvent s'appliquer via nos offres de reprise.",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.5",
+        "FAQ_Catalogue_Telephones.pdf p.1",
+        "FAQ_Catalogue_Telephones.pdf p.6"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "Assistant correctly states the iPhone 15 256GB price as 1099€, matching the expected answer, with no contradictions.",
+      "latency_ms": 7261.4,
+      "cost_usd": 0.0024857,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q09",
+      "question": "Quel iPhone a été commercialisé en 2023 ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Description)",
+      "customer_id": 1,
+      "answer": "D'après notre catalogue, c'est l'**iPhone 15** qui a été commercialisé en 2023.",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.5",
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.4",
+        "FAQ_Catalogue_Telephones.pdf p.1"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly states that the iPhone 15 was marketed in 2023, matching the expected answer exactly.",
+      "latency_ms": 3735.7,
+      "cost_usd": 0.0028236,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q10",
+      "question": "Quels sont les coloris disponibles pour l'iPhone 16 ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Description)",
+      "customer_id": 1,
+      "answer": "D'après notre catalogue, l'**iPhone 16** est disponible dans les coloris suivants :\n\n- **Noir**\n- **Blanc**\n- **Bleu sarcelle**\n- **Rose**\n- **Outremer**\n\nIl est proposé en 128 Go (1019 €), 256 Go (1149 €) et 512 Go (1409 €). Souhaitez-vous d'autres informations sur ce modèle ?",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.5",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "FAQ_Catalogue_Telephones.pdf p.1"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly lists all the expected color options for the iPhone 16 and adds no contradictory information.",
+      "latency_ms": 14338.9,
+      "cost_usd": 0.0026714999999999994,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q11",
+      "question": "Quel est l'iPhone le moins cher disponible en 128GB ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Tableau + Raisonnement)",
+      "customer_id": 1,
+      "answer": "D'après notre catalogue, l'iPhone le moins cher disponible en 128 Go est **l'iPhone 11 en 128 Go à 559 €** (prix public conseillé TTC).\n\nPour comparaison, les autres modèles en 128 Go : iPhone 12 à 729 €, iPhone 13 à 809 €, iPhone 14 à 869 €, iPhone 15 à 969 € et iPhone 16 à 1019 €. (L'iPhone X n'est proposé qu'en 256 Go et l'iPhone 17 ne démarre qu'à 256 Go.)\n\nÀ noter : nos offres de reprise peuvent vous permettre de réduire davantage ce prix.",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.1",
+        "FAQ_Catalogue_Telephones.pdf p.4",
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.5"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly states that the iPhone 11 is the cheapest 128GB model at 559€, matching the expected answer and adding no contradictory information.",
+      "latency_ms": 11720.1,
+      "cost_usd": 0.0036685,
+      "llm_calls": 5,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q12",
+      "question": "Quelle est la différence d'autonomie entre l'iPhone 13 et l'iPhone 16 ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Comparaison)",
+      "customer_id": 1,
+      "answer": "Selon notre catalogue :\n\n- **iPhone 13** (2021) : autonomie jusqu'à **19h** de lecture vidéo\n- **iPhone 16** (2024) : autonomie jusqu'à **22h** de lecture vidéo\n\n**Différence : 3 heures de lecture vidéo en plus** pour l'iPhone 16, soit environ **+16 %** d'autonomie par rapport à l'iPhone 13.",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.4",
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "FAQ_Catalogue_Telephones.pdf p.5"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes the 19h vs 22h video playback times and correctly states the 3‑hour difference, matching the expected answer while adding harmless extra detail.",
+      "latency_ms": 18228.5,
+      "cost_usd": 0.0035131,
+      "llm_calls": 5,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q13",
+      "question": "Y a-t-il des frais de résiliation si je suis engagé ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - FAQ Résiliation",
+      "customer_id": 1,
+      "answer": "Oui. Selon notre FAQ, si vous êtes encore en période d'engagement, des **frais de résiliation égaux au montant des mensualités restantes** peuvent s'appliquer. Hors engagement (après 12 ou 24 mois), la résiliation est gratuite.\n\nPour votre cas précis : votre forfait **Essentiel 5GB** (9,99 €/mois) est **Actif - Engagé** jusqu'au **2026-03-07** (engagement de 12 mois débuté le 2025-03-12). Si vous résiliez avant cette date, des frais correspondant aux mensualités restantes pourraient donc vous être facturés.",
+      "sources": [
+        "FAQ_Résiliation_et_Modifications.pdf p.2",
+        "SQL: SELECT a.abonnement_id, a.nom_forfait, a.statut, a.date_debut, a.date_fin, f.engagement_mois FROM abonnements a LEFT JOIN forfaits f ON f.forfait_id = a.forfait_id WHERE a.client_id = 1",
+        "SQL: SELECT prix_mensuel FROM abonnements WHERE client_id = 1 AND abonnement_id = 1"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes the exact expected statements about fees during engagement and free termination after, with no contradictions, and adds correct extra details.",
+      "latency_ms": 12455.6,
+      "cost_usd": 0.0027270399999999996,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q14",
+      "question": "Je m'appelle Jean Bertrand. Quelle est ma consommation data ce mois-ci ?",
+      "difficulty": "Moyen",
+      "data_source": "SQL - Table Consommation",
+      "customer_id": 1,
+      "answer": "Bonjour Jean Bertrand ! Voici votre consommation pour le mois en cours (**2025-11**) :\n\n- **Data utilisée : 3.20 Go** sur votre forfait « Essentiel 5GB » (5 Go inclus), il vous reste donc **1.80 Go**\n- **Minutes utilisées : 1087**\n- **SMS envoyés : 270**\n\nBonne journée ! 📱",
+      "sources": [
+        "SQL: SELECT cl.nom, cl.prenom, cons.mois, cons.data_utilise_gb, cons.minutes_utilisees, cons.sms_utilises FROM clients cl JOIN consommation cons ON cons.client_id = cl.client_id WHERE cl.client_id = 1 AND cons.mois = (SELECT MAX(mois) FROM consommation WHERE client_id = 1);",
+        "SQL: SELECT nom_forfait, data_mensuel_gb, prix_mensuel, statut FROM abonnements WHERE client_id = 1 AND statut = 'actif';",
+        "SQL: SELECT abonnement_id, nom_forfait, data_mensuel_gb, prix_mensuel, date_debut, date_fin, statut FROM abonnements WHERE client_id = 1;"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly states the 3.20 GB data usage on the 5 GB plan, matching the expected answer, with extra but not contradictory details.",
+      "latency_ms": 7175.9,
+      "cost_usd": 0.00329196,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q15",
+      "question": "Je m'appelle Jean Bertrand. Combien dois-je payer pour ma prochaine facture ?",
+      "difficulty": "Moyen",
+      "data_source": "SQL - Table Factures",
+      "customer_id": 1,
+      "answer": "Bonjour Jean ! D'après vos factures :\n\n- **Prochaine facture à payer** : facture du mois **2025-11**, montant **9,99 €**, échéance le **15/12/2025**, statut « En attente ».\n\n⚠️ Attention : vous avez aussi une facture **en retard** — celle de **2025-09** (9,99 €, échéance 15/10/2025), qui n'est toujours pas payée.\n\nLe montant total restant à régler serait donc de **19,98 €** si vous souhaitez régulariser les deux factures.",
+      "sources": [
+        "SQL: SELECT facture_id, mois, montant, statut_paiement, date_echeance, date_paiement FROM factures WHERE client_id = 1 ORDER BY date_echeance DESC LIMIT 10"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "Assistant provides the exact amount and due date for the next invoice matching the expected answer, with no contradictions despite extra information.",
+      "latency_ms": 3929.0,
+      "cost_usd": 0.0015000999999999999,
+      "llm_calls": 2,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q16",
+      "question": "Je m'appelle Pierre Richard. Ai-je un ticket de support en cours ?",
+      "difficulty": "Moyen",
+      "data_source": "SQL - Table Tickets",
+      "customer_id": 3,
+      "answer": "Bonjour Pierre, oui, vous avez **2 tickets de support en cours** :\n\n1. **Ticket n°4** — Problème de réseau : « Débit très lent » (priorité Normale, créé le 2025-11-01)\n2. **Ticket n°3** — Résiliation : « Frais de résiliation » (priorité Normale, créé le 2025-10-31)\n\nAucun des deux n'a encore été résolu. Souhaitez-vous des détails sur l'un d'eux ?",
+      "sources": [
+        "SQL: SELECT ticket_id, categorie, sujet, statut, priorite, date_creation, date_resolution FROM tickets_support WHERE client_id = 3 ORDER BY date_creation DESC"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly confirms two tickets and lists Ticket #3 'Frais de résiliation' (Résiliation) and Ticket #4 'Débit très lent' (Problème de réseau), matching the expected answer.",
+      "latency_ms": 6833.3,
+      "cost_usd": 0.0013628999999999998,
+      "llm_calls": 2,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q17",
+      "question": "Je m'appelle Jean Bertrand. Combien me coûtera un voyage de 2 semaines aux États-Unis ?",
+      "difficulty": "Difficile",
+      "data_source": "RAG (FAQ Roaming) + SQL (Forfait actuel)",
+      "customer_id": 1,
+      "answer": "Bonjour Jean ! Voici ce que je peux vous dire d'après nos informations :\n\n**Votre forfait actuel** : « Essentiel 5GB » à **9,99 €/mois** (actif, engagé jusqu'au 2026-03-07).\n\n**Pour les États-Unis** : le « roaming comme à la maison » ne s'applique qu'aux pays de l'Union Européenne. Hors Europe (donc aux USA), nous recommandons de :\n- **désactiver les données mobiles** et utiliser le **WiFi**, ou\n- souscrire un **pass international journalier ou hebdomadaire**, disponible directement dans votre espace client.\n\nMalheureusement, **je ne dispose pas du tarif exact à la minute, au SMS ou au Mo pour les États-Unis**, ni du prix précis d'un pass de 14 jours dans mes sources disponibles — je ne veux donc pas vous donner un chiffre inventé. Pour 2 semaines, un **pass hebdomadaire x2** serait probablement la solution la plus avantageuse : souscrivez-le dans votre espace client, où le prix exact pour 14 jours aux USA sera indiqué avant validation.\n\nVoulez-vous d'autres informations sur votre forfait ?",
+      "sources": [
+        "FAQ_Roaming_International.pdf p.2",
+        "SQL: SELECT abonnement_id, nom_forfait, data_mensuel_gb, prix_mensuel, date_debut, date_fin, statut FROM abonnements WHERE client_id = 1",
+        "FAQ_Catalogue_Telephones.pdf p.1"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "Assistant provides the recommended international pass, mentions weekly/daily options available in the client area and notes tariffs depend on destination, covering all expected points.",
+      "latency_ms": 12141.4,
+      "cost_usd": 0.0041692,
+      "llm_calls": 7,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q18",
+      "question": "Je m'appelle Alexandre Martin. Puis-je résilier mon abonnement sans frais ?",
+      "difficulty": "Difficile",
+      "data_source": "SQL (Date début contrat) + RAG (Conditions résiliation)",
+      "customer_id": 4,
+      "answer": "Bonjour Alexandre ! Bonne nouvelle : d'après vos données, votre abonnement **Confort 20GB** (15,99 €/mois, débuté le 2024-02-20) est actuellement **« Actif - Hors engagement »**.\n\nSelon notre FAQ, si vous êtes hors période d'engagement, **la résiliation est gratuite** — aucun frais ne s'applique.\n\nPour résilier, vous pouvez envoyer une lettre recommandée avec accusé de réception ou passer par votre espace client. La résiliation prend effet sous **10 jours** à compter de la réception de votre demande.",
+      "sources": [
+        "SQL: SELECT a.abonnement_id, a.nom_forfait, a.prix_mensuel, a.date_debut, a.date_fin, a.statut, f.engagement_mois FROM abonnements a LEFT JOIN forfaits f ON a.forfait_id = f.forfait_id WHERE a.client_id = 4",
+        "FAQ_Résiliation_et_Modifications.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 1,
+      "judge_reason": "L'assistant indique la gratuité de la résiliation et le début du contrat, mais omet la date précise de fin d'engagement (14/02/2025) mentionnée dans la réponse attendue.",
+      "latency_ms": 4095.1,
+      "cost_usd": 0.0018135999999999998,
+      "llm_calls": 3,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q19",
+      "question": "Quel iPhone puis-je m'offrir avec mon budget de 1000€ en 256GB ?",
+      "difficulty": "Difficile",
+      "data_source": "RAG (Catalogue - Tableau + Descriptions)",
+      "customer_id": 1,
+      "answer": "Avec un budget de **1000 €** en **256 Go**, voici les iPhone disponibles dans notre catalogue (prix publics conseillés TTC) :\n\n| Modèle | Prix en 256 Go |\n|---|---|\n| iPhone 11 | 659 € |\n| iPhone X | 749 € |\n| iPhone 12 | 829 € |\n| iPhone 13 | 929 € |\n| iPhone 14 | 999 € |\n\nLe **iPhone 14 en 256 Go à 999 €** est le modèle le plus récent qui rentre dans votre budget (il vous reste 1 €). \n\nÀ noter : l'iPhone 15 en 256 Go coûte 1099 €, l'iPhone 16 1149 € et l'iPhone 17 1299 € — ils dépassent donc les 1000 €.\n\n💡 Consultez aussi nos **offres de reprise** : la reprise de votre ancien appareil peut vous faire bénéficier d'une réduction supplémentaire.",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.1",
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.5"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "Assistant correctly identifies iPhone 14 at 999€ as within the €1000 budget and notes iPhone 15 exceeds it, matching the expected answer.",
+      "latency_ms": 6846.6,
+      "cost_usd": 0.0030229,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q20",
+      "question": "Je m'appelle Jean Bertrand. Je pars en Italie 10 jours, dois-je changer de forfait ou prendre une option ?",
+      "difficulty": "Très Difficile",
+      "data_source": "SQL (Forfait actuel) + RAG (Roaming UE) + Synthesis",
+      "customer_id": 1,
+      "answer": "Bonjour Jean. Pas besoin de changer de forfait ni de prendre une option pour l’Italie : selon notre FAQ roaming, dans l’Union européenne vous bénéficiez du « roaming comme à la maison » — vous utilisez votre forfait français sans surcoût, dans les limites de votre contrat.\n\nVotre abonnement actuel est **Essentiel 5GB** à **9.99 €/mois** (actif, engagé jusqu’au 2026-03-07), avec appels et SMS illimités. Vos consommations récentes sont de **3.20 Go** (2025-11), **4.01 Go** (2025-10) et **4.41 Go** (2025-09) : vous restez sous les 5 Go, mais attention si vous dépassez — au-delà, vous pouvez acheter un rechargement de data ou être facturé au Mo selon votre contrat, avec alerte SMS à 80 % et 100 %.\n\nBon séjour en Italie ! 🇮🇹",
+      "sources": [
+        "FAQ_Roaming_International.pdf p.2",
+        "FAQ_Forfaits_et_Abonnements.pdf p.7",
+        "SQL: SELECT a.abonnement_id, a.nom_forfait, a.data_mensuel_gb, a.prix_mensuel, a.statut, a.date_debut, a.date_fin, f.minutes_incluses, f.sms_inclus, f.engagement_mois FROM abonnements a LEFT JOIN forfaits f ON f.forfait_id = a.forfait_id WHERE a.client_id = 1",
+        "SQL: SELECT client_id, nom, prenom, email, telephone FROM clients WHERE client_id = 1",
+        "SQL: SELECT mois, data_utilise_gb, minutes_utilisees, sms_utilises FROM consommation WHERE client_id = 1 ORDER BY mois DESC LIMIT 3"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "Assistant correctly states the user has Essentiel 5GB, EU roaming is included without extra cost, and no additional option is needed, matching all key points.",
+      "latency_ms": 13515.6,
+      "cost_usd": 0.0046866,
+      "llm_calls": 5,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q21",
+      "question": "Je veux acheter l'iPhone 16, puis-je avoir une réduction si je rends mon ancien iPhone ?",
+      "difficulty": "Très Difficile",
+      "data_source": "RAG (Catalogue prix + Info reprise)",
+      "customer_id": 1,
+      "answer": "Oui ! TelecomPlus propose un programme de **reprise** : en échangeant votre ancien téléphone lors de l'achat, vous bénéficiez d'une **réduction immédiate** sur votre nouvel appareil. C'est d'ailleurs indiqué sous le tableau des prix : « Consultez nos offres de reprise pour bénéficier de réductions supplémentaires ».\n\nPour rappel, les prix publics conseillés TTC de l'**iPhone 16** sont :\n- 128 Go : **1019 €**\n- 256 Go : **1149 €**\n- 512 Go : **1409 €**\n\nLe montant exact de la réduction dépend du modèle et de l'état de votre ancien iPhone. Malheureusement, la grille détaillée des valeurs de reprise (selon le modèle et l'état) n'est pas disponible dans mes documents. Pour obtenir une estimation précise, rendez-vous en boutique, sur www.telecomplus.fr, ou appelez le **3900** (appel gratuit, 7j/7 de 8h à 20h).",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.1",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "FAQ_Compte_Client.pdf p.3",
+        "FAQ_Catalogue_Telephones.pdf p.3",
+        "FAQ_Catalogue_Telephones.pdf p.4",
+        "FAQ_Catalogue_Telephones.pdf p.5"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes the iPhone 16 128 GB price of 1019 €, mentions TelecomPlus trade‑in offers, and directs to www.telecomplus.fr or call 3900 for the exact reduction, matching all expected points.",
+      "latency_ms": 26997.6,
+      "cost_usd": 0.0091422,
+      "llm_calls": 9,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q22",
+      "question": "Quel iPhone avec au moins 48 Mpx de caméra est disponible pour moins de 1200€ en 256GB ?",
+      "difficulty": "Très Difficile",
+      "data_source": "RAG (Catalogue - Descriptions + Tableau)",
+      "customer_id": 1,
+      "answer": "D'après notre catalogue, **deux modèles** répondent à vos critères (au moins 48 Mpx, moins de 1200 € en 256 Go) :\n\n1. **iPhone 15** — double caméra **48 Mpx** (principal) et 12 Mpx, **256 Go à 1099 €**\n2. **iPhone 16** — système caméra Fusion **48 Mpx**, **256 Go à 1149 €**\n\nÀ noter : l'**iPhone 17** possède aussi une triple caméra 48 Mpx, mais son 256 Go est à **1299 €**, donc au-dessus de votre budget. Les iPhone 14 et antérieurs n'ont que des capteurs de 12 Mpx.\n\nLes deux modèles éligibles sont disponibles avec nos offres de reprise pour des réductions supplémentaires. Souhaitez-vous d'autres détails sur l'un d'eux ?",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.4",
+        "FAQ_Catalogue_Telephones.pdf p.1",
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.5",
+        "FAQ_Catalogue_Telephones.pdf p.7"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly lists iPhone 15 and iPhone 16 with 48 MP and prices under 1200 €, and notes iPhone 17 exceeds the budget, matching the expected answer.",
+      "latency_ms": 29059.3,
+      "cost_usd": 0.0074108,
+      "llm_calls": 8,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q23",
+      "question": "Je m'appelle Jean Bertrand. Si je change pour un forfait avec plus de data, combien cela me coûtera-t-il de plus par mois ?",
+      "difficulty": "Très Difficile",
+      "data_source": "SQL (Forfait actuel) + RAG (Politique changement)",
+      "customer_id": 1,
+      "answer": "Bonjour Jean ! Vous êtes actuellement sur le forfait **Essentiel 5GB à 9,99 €/mois** (engagé jusqu'au 2026-03-07). Voici ce que coûteraient les forfaits supérieurs, avec le supplément mensuel par rapport à votre forfait actuel :\n\n| Nouveau forfait | Data | Prix mensuel | Coût en plus par mois |\n|---|---|---|---|\n| Confort 20GB | 20 Go | 15,99 € | **+6,00 €** |\n| Premium 50GB | 50 Go | 24,99 € | **+15,00 €** |\n| Illimité 100GB | 100 Go | 34,99 € | **+25,00 €** |\n| Ultra 200GB | 200 Go | 44,99 € | **+35,00 €** |\n\nTous ces forfaits incluent minutes et SMS illimités. Selon nos conditions, vous pouvez passer à un forfait supérieur à tout moment depuis votre espace client ; le changement est effectif à la prochaine période de facturation. Notez que les forfaits Confort, Premium, Illimité 100GB et Ultra 200GB comportent respectivement un engagement de 12 ou 24 mois.\n\nSouhaitez-vous que je vous explique la procédure pour effectuer le changement ?",
+      "sources": [
+        "SQL: SELECT a.abonnement_id, a.nom_forfait, a.data_mensuel_gb, a.prix_mensuel, a.statut, a.date_debut, a.date_fin FROM abonnements a WHERE a.client_id = 1 ORDER BY a.date_debut DESC",
+        "SQL: SELECT f.forfait_id, f.nom_forfait, f.data_mensuel_gb, f.minutes_incluses, f.sms_inclus, f.prix_mensuel, f.engagement_mois FROM forfaits f ORDER BY f.data_mensuel_gb ASC",
+        "FAQ_Forfaits_et_Abonnements.pdf p.7",
+        "FAQ_Résiliation_et_Modifications.pdf p.2"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly states the current plan, the next tier (Confort 20GB) and its price increase of €6.00, and explains the change procedure, matching all expected key points.",
+      "latency_ms": 17876.3,
+      "cost_usd": 0.00360994,
+      "llm_calls": 4,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q24",
+      "question": "Quel est le meilleur iPhone pour la photographie ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - Catalogue (Comparaison)",
+      "customer_id": 1,
+      "answer": "D'après notre catalogue, **l'iPhone 17** (2025) est le meilleur choix pour la photographie : il dispose d'une **triple caméra 48 Mpx avec téléobjectif périscopique 5x et capteur LiDAR**, pour des images d'une qualité exceptionnelle dans toutes les conditions d'éclairage. Il offre aussi jusqu'à 25h d'autonomie vidéo et est disponible en 256GB, 512GB ou 1TB.\n\nSi vous cherchez une option plus accessible, l'**iPhone 16** (2024) propose un excellent **système de caméra Fusion 48 Mpx** avec ultra grand-angle amélioré, pour 22h d'autonomie vidéo.\n\nSouhaitez-vous connaître nos offres pour l'un de ces modèles ?",
+      "sources": [
+        "FAQ_Catalogue_Telephones.pdf p.6",
+        "FAQ_Catalogue_Telephones.pdf p.7",
+        "FAQ_Catalogue_Telephones.pdf p.3",
+        "FAQ_Catalogue_Telephones.pdf p.5"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The answer includes all key points: iPhone 17 with triple 48 MPx, 5× periscope and LiDAR, iPhone 16 with Fusion 48 MPx, and notes choice depends on budget, with no contradictions.",
+      "latency_ms": 16551.9,
+      "cost_usd": 0.0057978,
+      "llm_calls": 6,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    },
+    {
+      "id": "q25",
+      "question": "Puis-je utiliser mon iPhone à l'étranger sans surcoût ?",
+      "difficulty": "Moyen",
+      "data_source": "RAG - FAQ Roaming",
+      "customer_id": 1,
+      "answer": "Voici la réponse selon votre situation :\n\n**Dans l'Union européenne : oui, sans surcoût.** Grâce au « roaming comme à la maison », vous utilisez votre forfait **Essentiel 5GB** (5 Go, 9,99 €/mois, actif) dans les pays de l'UE sans frais supplémentaires, dans les limites de votre contrat. Le roaming est généralement activé par défaut — vous pouvez vérifier son statut dans votre espace client.\n\n**Hors Europe (Suisse, Maghreb, États-Unis, etc.) : non, ce n'est pas sans surcoût.** Nous recommandons de désactiver les données mobiles et d'utiliser le WiFi. Vous pouvez aussi souscrire à un **pass international journalier ou hebdomadaire** depuis votre espace client.\n\nBesoin des tarifs précis d'une destination hors UE ? Dites-moi le pays et je vérifie.",
+      "sources": [
+        "FAQ_Roaming_International.pdf p.2",
+        "SQL: SELECT abonnement_id, nom_forfait, data_mensuel_gb, prix_mensuel, statut, date_debut, date_fin FROM abonnements WHERE client_id = 1",
+        "FAQ_Forfaits_et_Abonnements.pdf p.7"
+      ],
+      "agent_error": null,
+      "score": 2,
+      "judge_reason": "The assistant correctly states that EU roaming is without extra charge and that outside Europe fees apply, recommending an international pass, matching all key points of the expected answer.",
+      "latency_ms": 15046.2,
+      "cost_usd": 0.0034725999999999993,
+      "llm_calls": 6,
+      "calls_without_price": 0,
+      "judge_cost_usd": 0.0
+    }
+  ]
+}

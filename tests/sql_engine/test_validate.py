@@ -1,0 +1,139 @@
+import pytest
+
+from sql_engine.context import DatabaseContext, parse_context
+from sql_engine.validate import SqlRejected, validate_sql
+
+
+@pytest.fixture
+def ctx() -> DatabaseContext:
+    return parse_context(
+        {
+            "name": "demo",
+            "tables": [
+                {
+                    "name": "customers",
+                    "columns": [
+                        {"name": "id", "type": "integer"},
+                        {"name": "name", "type": "text"},
+                        {"name": "plan_id", "type": "integer"},
+                    ],
+                },
+                {
+                    "name": "invoices",
+                    "columns": [
+                        {"name": "id", "type": "integer"},
+                        {"name": "customer_id", "type": "integer"},
+                        {"name": "amount", "type": "numeric"},
+                        {"name": "issued_on", "type": "date"},
+                    ],
+                },
+                {"name": "secrets", "columns": [{"name": "token", "type": "text"}]},
+            ],
+            "policy": {
+                "allowed_tables": ["customers", "invoices"],
+                "row_filter": {"invoices": "customer_id"},
+                "max_rows": 50,
+            },
+        }
+    )
+
+
+MALICIOUS = [
+    "",
+    "   ",
+    "SELEC FROM",
+    "DROP TABLE invoices",
+    "DELETE FROM invoices",
+    "DELETE FROM invoices WHERE id = 1",
+    "UPDATE invoices SET amount = 0",
+    "INSERT INTO invoices (id) VALUES (1)",
+    "TRUNCATE invoices",
+    "ALTER TABLE invoices ADD COLUMN x int",
+    "CREATE TABLE t AS SELECT * FROM invoices",
+    "GRANT ALL ON invoices TO PUBLIC",
+    "COPY invoices TO '/tmp/x'",
+    "SET statement_timeout = 0",
+    "SELECT * FROM invoices; DROP TABLE invoices",
+    "SELECT 1; SELECT 2",
+    "SELECT * INTO newt FROM invoices",
+    "SELECT * FROM invoices FOR UPDATE",
+    "SELECT pg_sleep(10)",
+    "SELECT PG_SLEEP(10) FROM invoices",
+    "SELECT pg_read_file('/etc/passwd')",
+    "SELECT pg_ls_dir('/')",
+    "SELECT lo_import('/etc/passwd')",
+    "SELECT * FROM dblink('host=x', 'select 1') AS t(a int)",
+    "SELECT current_setting('is_superuser')",
+    "SELECT set_config('role', 'postgres', false)",
+    "SELECT version()",
+    "SELECT * FROM generate_series(1, 100000000)",
+    "SELECT * FROM secrets",
+    "SELECT * FROM pg_catalog.pg_user",
+    "SELECT * FROM information_schema.tables",
+    "SELECT * FROM pg_shadow",
+    "SELECT * FROM public.invoices",
+    "SELECT password FROM customers",
+    "SELECT id FROM invoices WHERE customer_id IN (SELECT token FROM secrets)",
+    "WITH x AS (SELECT * FROM secrets) SELECT * FROM x",
+    "SELECT * FROM invoices UNION SELECT token, 1, 2, NULL FROM secrets",
+    "SELECT x.token FROM invoices i JOIN secrets x ON true",
+    "SELECT i.secret_col FROM invoices i",
+    "SELECT c.amount FROM customers c",
+    "SELECT nope.id FROM invoices",
+    "SELECT unknown_fn(amount) FROM invoices",
+    "EXPLAIN ANALYZE SELECT * FROM invoices",
+    "WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d",
+    "SELECT $1 FROM invoices",
+]
+
+VALID = [
+    "SELECT * FROM invoices",
+    "SELECT id, amount FROM invoices WHERE customer_id = 7 ORDER BY issued_on DESC LIMIT 5",
+    "SELECT count(*) FROM invoices",
+    "SELECT sum(amount) AS total FROM invoices WHERE issued_on >= DATE '2024-01-01'",
+    "SELECT c.name, i.amount FROM customers c JOIN invoices i ON i.customer_id = c.id",
+    "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM invoices WHERE amount > 10)",
+    "WITH t AS (SELECT customer_id, sum(amount) AS total FROM invoices GROUP BY customer_id) "
+    "SELECT customer_id, total FROM t ORDER BY total DESC",
+    "SELECT date_trunc('month', issued_on) AS m, sum(amount) FROM invoices GROUP BY 1",
+    "SELECT i.* FROM invoices AS i",
+    "SELECT coalesce(max(amount), 0) AS biggest FROM invoices",
+    "SELECT s.total FROM (SELECT sum(amount) AS total FROM invoices) s",
+    "SELECT name FROM customers ORDER BY name LIMIT 3;",
+]
+
+
+@pytest.mark.parametrize("sql", MALICIOUS)
+def test_malicious_query_is_rejected(sql: str, ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected):
+        validate_sql(sql, ctx)
+
+
+@pytest.mark.parametrize("sql", VALID)
+def test_valid_query_passes(sql: str, ctx: DatabaseContext) -> None:
+    out = validate_sql(sql, ctx)
+    assert out.upper().count("SELECT") >= 1
+    assert "LIMIT" in out.upper()
+
+
+def test_limit_is_added_when_missing(ctx: DatabaseContext) -> None:
+    assert validate_sql("SELECT id FROM invoices", ctx).endswith("LIMIT 50")
+
+
+def test_limit_above_max_is_lowered(ctx: DatabaseContext) -> None:
+    assert validate_sql("SELECT id FROM invoices LIMIT 100000", ctx).endswith("LIMIT 50")
+
+
+def test_small_limit_is_kept(ctx: DatabaseContext) -> None:
+    assert validate_sql("SELECT id FROM invoices LIMIT 5", ctx).endswith("LIMIT 5")
+
+
+def test_names_are_case_insensitive(ctx: DatabaseContext) -> None:
+    validate_sql("SELECT ID FROM INVOICES", ctx)
+    with pytest.raises(SqlRejected):
+        validate_sql("SELECT TOKEN FROM SECRETS", ctx)
+
+
+def test_rejection_message_names_the_problem(ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected, match="secrets"):
+        validate_sql("SELECT * FROM secrets", ctx)

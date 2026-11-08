@@ -4,9 +4,11 @@ Usage: `uv run uvicorn api.main:app --reload`
 
 `GET /health` says the process is up. `POST /chat` answers one message with the baseline agent.
 
-There is no authentication yet: the body's `customer_id` stands in for the authenticated session
-and is turned into a `Session` here, before the agent sees anything. The message text is never
-used to pick the customer. `thread_id` is echoed back; the baseline keeps no memory between turns.
+There is no authentication yet, so /chat is for LOCAL USE ONLY and must not be exposed until an
+authentication layer derives `customer_id` from the session. Meanwhile the body's `customer_id`
+stands in for the authenticated session and is turned into a `Session` here, before the agent
+sees anything. The message text is never used to pick the customer. `thread_id` is echoed back;
+the baseline keeps no memory between turns.
 """
 
 import uuid

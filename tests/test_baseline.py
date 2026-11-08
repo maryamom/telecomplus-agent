@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+import litellm
 import psycopg
 import pytest
 
@@ -345,6 +346,30 @@ def test_toolbox_search_faq_wraps_database_errors(fake_llm: FakeLLM) -> None:
 
     with pytest.raises(baseline.FaqSearchError, match="UndefinedTable"):
         toolbox.search_faq("forfait")
+
+
+def test_embedding_failure_is_reported_to_the_model_without_opening_a_transaction(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class NoTransactionConnection(StubConnection):
+        def transaction(self) -> StubCursor:
+            raise AssertionError("the transaction must not open before the embedding succeeds")
+
+    monkeypatch.setattr(
+        llm.litellm,
+        "embedding",
+        lambda **_: (_ for _ in ()).throw(
+            litellm.AuthenticationError(message="401", model="m", llm_provider="mistral")
+        ),
+    )
+    toolbox = baseline.PostgresToolbox(NoTransactionConnection(), SESSION)  # type: ignore[arg-type]
+    fake_llm.script(tool_turn("search_faq", "roaming"), "Service indisponible.")
+
+    result = baseline.answer("question", SESSION, toolbox)
+
+    error = json.loads(tool_messages(fake_llm, 1)[0]["content"])["error"]
+    assert "embedding failed" in error and "AuthenticationError" in error
+    assert result.sources == []
 
 
 # --- db tests: need `make up` ---

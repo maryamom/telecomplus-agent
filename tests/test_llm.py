@@ -11,6 +11,8 @@ from common import llm
 from common.settings import Settings
 from tests.conftest import EMBEDDING_DIM, FakeLLM, fake_vector
 
+SYNTH_PROVIDER = llm.provider_of(Settings(_env_file=None).model_synthesizer)
+
 MESSAGES = [{"role": "user", "content": "secret customer question"}]
 
 
@@ -296,7 +298,7 @@ def test_complete_with_tools_retries_on_rate_limit(fake_llm: FakeLLM) -> None:
 def test_complete_with_tools_gives_up_after_the_retry_limit(
     fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    use_settings(monkeypatch, llm_max_retries=1, mistral_rpm=1000)
+    use_settings(monkeypatch, llm_max_retries=1, **{f"{SYNTH_PROVIDER}_rpm": 1000})
     fake_llm.script(rate_limit_error(), rate_limit_error(), sql_turn())
 
     with pytest.raises(litellm.RateLimitError):
@@ -318,12 +320,12 @@ def test_complete_with_tools_goes_through_the_rate_limiter(
             acquired.append(self.key)
 
     monkeypatch.setattr(llm, "_limiter", lambda *key: CountingLimiter(key))
-    use_settings(monkeypatch, mistral_rpm=9)
+    use_settings(monkeypatch, **{f"{SYNTH_PROVIDER}_rpm": 9})
     fake_llm.script(sql_turn())
 
     llm.complete_with_tools("synthesizer", [], TOOLS)
 
-    assert acquired == [("mistral", 9)]
+    assert acquired == [(SYNTH_PROVIDER, 9)]
 
 
 def test_tool_turn_as_message_echoes_the_calls() -> None:

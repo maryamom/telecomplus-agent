@@ -17,6 +17,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, Protocol
 
+import litellm
 import psycopg
 from psycopg import sql
 
@@ -140,6 +141,16 @@ def scoped_sql(query: str, session: Session, tables: Sequence[Table] = TABLES) -
     )
 
 
+# What `llm.embed` raises once its own retries are used up.
+EMBED_ERRORS = (
+    litellm.exceptions.APIError,
+    litellm.exceptions.RateLimitError,
+    litellm.exceptions.AuthenticationError,
+    litellm.exceptions.Timeout,
+    litellm.exceptions.ServiceUnavailableError,
+)
+
+
 class PostgresToolbox:
     """Tools backed by the read-only `agent_ro` connection, scoped to one session.
 
@@ -152,9 +163,16 @@ class PostgresToolbox:
 
     def search_faq(self, query: str) -> list[FaqPassage]:
         """Raises FaqSearchError when the FAQ index cannot be queried."""
+        if not query.strip():
+            raise FaqSearchError("empty query")
+        # Embed first: retries and backoff sleeps must not hold a transaction open.
+        try:
+            embedding = llm.embed([query])[0]
+        except EMBED_ERRORS as exc:
+            raise FaqSearchError(f"embedding failed, {type(exc).__name__}: {exc}".strip()) from exc
         try:
             with self._conn.transaction():
-                return index_faq.search(self._conn, query, k=FAQ_RESULTS)
+                return index_faq.search_by_vector(self._conn, embedding, k=FAQ_RESULTS)
         except psycopg.Error as exc:
             raise FaqSearchError(f"{type(exc).__name__}: {exc}".strip()) from exc
 

@@ -1,0 +1,52 @@
+[project]
+name = "telecomplus-agent"
+version = "0.1.0"
+description = "Multi-agent customer-support assistant for a fictional telecom operator (TelecomPlus)."
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["data/raw"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+explicit_package_bases = true
+exclude = ["^data/raw/", "^\\.venv/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "db: needs Postgres or Redis (run with `make test-db` after `make up`)",
+    "llm: calls a real LLM provider (network, uses free-tier quota)",
+]
+
+[tool.coverage.run]
+source = ["common", "data", "sql_engine", "mcp_server", "agent", "api", "ui", "evals", "scripts"]
+omit = ["tests/*", "data/raw/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

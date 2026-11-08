@@ -30,6 +30,8 @@ uv run uvicorn api.main:app --reload
 
 Endpoints: `GET /health`, `POST /chat`.
 
+**Warning:** `/chat` is for local use only. It takes `customer_id` from the request body, so it must not be exposed until an authentication layer derives `customer_id` from the session (planned for a later wave).
+
 ## Project layout
 
 | Folder | Purpose |

@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+import httpx
 import litellm
 import psycopg
 import pytest
@@ -86,6 +87,7 @@ def test_scoped_sql_keeps_percent_signs_and_nested_with() -> None:
         "SELECT * FROM information_schema.tables",
         "SELECT query_to_xml('select * from public.factures', true, true, '')",
         "SELECT * FROM ts_stat('select 1')",
+        "SELECT ts_rewrite('a & b'::tsquery, 'select ''a''::tsquery, ''c''::tsquery')",
         "SELECT set_config('role', 'postgres', false)",
         "",
     ],
@@ -372,6 +374,39 @@ def test_embedding_failure_is_reported_to_the_model_without_opening_a_transactio
     assert result.sources == []
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        litellm.PermissionDeniedError(
+            message="403",
+            model="m",
+            llm_provider="mistral",
+            response=httpx.Response(403, request=httpx.Request("POST", "http://x")),
+        ),
+        litellm.InternalServerError(message="500", model="m", llm_provider="mistral"),
+        litellm.APIConnectionError(message="down", model="m", llm_provider="mistral"),
+        litellm.BadRequestError(message="400", model="m", llm_provider="mistral"),
+        litellm.NotFoundError(message="404", model="m", llm_provider="mistral"),
+    ],
+    ids=lambda e: type(e).__name__,
+)
+def test_embedding_provider_errors_are_reported_to_the_model(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    def fail(**_: Any) -> Any:
+        raise error
+
+    monkeypatch.setattr(llm.litellm, "embedding", fail)
+    toolbox = baseline.PostgresToolbox(StubConnection(), SESSION)  # type: ignore[arg-type]
+    fake_llm.script(tool_turn("search_faq", "roaming"), "Service indisponible.")
+
+    result = baseline.answer("question", SESSION, toolbox)
+
+    message = json.loads(tool_messages(fake_llm, 1)[0]["content"])["error"]
+    assert "embedding failed" in message and type(error).__name__ in message
+    assert result.text == "Service indisponible."
+
+
 # --- db tests: need `make up` ---
 
 needs_raw_data = pytest.mark.skipif(
@@ -393,6 +428,10 @@ def ro_toolbox() -> Any:
 def test_run_sql_only_sees_the_session_customer(ro_toolbox: Any) -> None:
     result = ro_toolbox.run_sql("SELECT DISTINCT client_id FROM factures WHERE client_id <> 1")
     everyone = ro_toolbox.run_sql("SELECT DISTINCT client_id FROM factures")
+    # Control: other customers' invoices exist, read through the admin connection.
+    with psycopg.connect(get_settings().database_url) as admin:
+        others = admin.execute("SELECT count(*) FROM factures WHERE client_id <> 1").fetchone()
+    assert others is not None and others[0] > 0
 
     assert result.error is None and result.rows == []
     assert everyone.error is None and everyone.rows == [[1]]

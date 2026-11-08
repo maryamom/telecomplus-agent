@@ -35,7 +35,7 @@ CUSTOMER_COLUMN = "client_id"
 
 # Text that could reach a table without going through the customer CTEs, or run other SQL.
 FORBIDDEN_SQL = re.compile(
-    r";|\bu&|\b(public|pg_\w*|information_schema|\w*_to_xml\w*|ts_stat|dblink\w*|lo_\w*|"
+    r";|\bu&|\b(public|pg_\w*|information_schema|\w*_to_xml\w*|ts_stat|ts_rewrite|dblink\w*|lo_\w*|"
     r"set_config|current_setting|copy|execute|prepare|do)\b",
     re.IGNORECASE,
 )
@@ -141,13 +141,19 @@ def scoped_sql(query: str, session: Session, tables: Sequence[Table] = TABLES) -
     )
 
 
-# What `llm.embed` raises once its own retries are used up.
+# What `llm.embed` raises once its own retries are used up. litellm has no common base
+# class for these (its APIError is not their parent), so each one is listed.
 EMBED_ERRORS = (
     litellm.exceptions.APIError,
-    litellm.exceptions.RateLimitError,
+    litellm.exceptions.APIConnectionError,
     litellm.exceptions.AuthenticationError,
-    litellm.exceptions.Timeout,
+    litellm.exceptions.BadRequestError,
+    litellm.exceptions.InternalServerError,
+    litellm.exceptions.NotFoundError,
+    litellm.exceptions.PermissionDeniedError,
+    litellm.exceptions.RateLimitError,
     litellm.exceptions.ServiceUnavailableError,
+    litellm.exceptions.Timeout,
 )
 
 

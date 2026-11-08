@@ -293,6 +293,60 @@ def test_cli_prints_the_answer_and_sources(
     assert seen == [7]
 
 
+class StubCursor:
+    description = None
+
+    def __init__(self, fail: bool) -> None:
+        self._fail = fail
+
+    def __enter__(self) -> "StubCursor":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def execute(self, statement: Any) -> None:
+        if self._fail:
+            raise psycopg.errors.QueryCanceled("canceling statement due to statement timeout")
+
+
+class StubConnection:
+    """Every query fails, like a database without `faq_chunks` or with a timeout."""
+
+    def transaction(self) -> StubCursor:
+        return StubCursor(False)
+
+    def cursor(self) -> StubCursor:
+        return StubCursor(True)
+
+    def execute(self, *args: Any) -> Any:
+        raise psycopg.errors.UndefinedTable('relation "faq_chunks" does not exist')
+
+
+def test_toolbox_run_sql_reports_a_database_error() -> None:
+    toolbox = baseline.PostgresToolbox(StubConnection(), SESSION)  # type: ignore[arg-type]
+
+    result = toolbox.run_sql("SELECT 1")
+
+    assert result.error is not None and "QueryCanceled" in result.error
+    assert result.rows == []
+
+
+def test_toolbox_run_sql_refuses_unsafe_sql_before_touching_the_database() -> None:
+    toolbox = baseline.PostgresToolbox(StubConnection(), SESSION)  # type: ignore[arg-type]
+
+    result = toolbox.run_sql("DELETE FROM clients")
+
+    assert result.error is not None and "SELECT" in result.error
+
+
+def test_toolbox_search_faq_wraps_database_errors(fake_llm: FakeLLM) -> None:
+    toolbox = baseline.PostgresToolbox(StubConnection(), SESSION)  # type: ignore[arg-type]
+
+    with pytest.raises(baseline.FaqSearchError, match="UndefinedTable"):
+        toolbox.search_faq("forfait")
+
+
 # --- db tests: need `make up` ---
 
 needs_raw_data = pytest.mark.skipif(

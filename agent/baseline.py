@@ -179,7 +179,7 @@ class PostgresToolbox:
 
 
 def _query_argument(arguments: str) -> str:
-    """The `query` string of a tool call; raises ValueError when the JSON is unusable."""
+    """The `query` string of a tool call; raises ToolArgumentError when the JSON is unusable."""
     try:
         parsed = json.loads(arguments)
     except json.JSONDecodeError as exc:

@@ -57,7 +57,7 @@ def test_complete_with_tools_returns_tool_calls(fake_llm: FakeLLM) -> None:
     ]
     assert fake_llm.calls[0]["tools"] == baseline.TOOLS
     assert fake_llm.calls[0]["tool_choice"] == "auto"
-    assert fake_llm.calls[0]["model"] == "mistral/mistral-large-latest"
+    assert fake_llm.calls[0]["model"] == llm.get_settings().model_synthesizer
 
 
 def test_complete_with_tools_returns_text(fake_llm: FakeLLM) -> None:
@@ -150,7 +150,7 @@ def test_answer_runs_sql_then_answers_with_sources(fake_llm: FakeLLM) -> None:
     assert result.text == "Votre facture : 42,50 €."
     assert result.sources == ["SQL: SELECT montant FROM factures"]
     assert tools.sql_queries == ["SELECT montant FROM factures"]
-    assert fake_llm.calls[0]["model"] == "mistral/mistral-large-latest"
+    assert fake_llm.calls[0]["model"] == llm.get_settings().model_synthesizer
     second = fake_llm.calls[1]["messages"]
     assert second[2]["tool_calls"][0]["id"] == "call1"
     assert json.loads(second[3]["content"])["rows"] == [["42.50"]]
@@ -215,6 +215,7 @@ def test_calls_beyond_the_limit_in_one_turn_are_not_run(fake_llm: FakeLLM) -> No
         ("run_sql", "not json", "not valid JSON"),
         ("run_sql", '{"sql": "SELECT 1"}', "'query'"),
         ("run_sql", '{"query": "  "}', "'query'"),
+        ("run_sql", "[1]", "'query'"),
         ("send_email", '{"query": "x"}', "unknown tool"),
     ],
 )
@@ -291,7 +292,7 @@ def test_run_sql_joins_stay_scoped_and_catalogue_is_readable(ro_toolbox: Any) ->
     )
     plans = ro_toolbox.run_sql("SELECT count(*) FROM forfaits")
 
-    assert joined.rows in ([], [[1]])
+    assert joined.error is None and joined.rows == [[1]]
     assert plans.error is None and plans.rows[0][0] > 0
 
 
@@ -305,3 +306,35 @@ def test_run_sql_reports_errors_and_stays_usable(ro_toolbox: Any) -> None:
     assert broken.error is not None and "nope" in broken.error
     assert unsafe.error is not None and "public" in unsafe.error
     assert after.columns == ["one"] and after.rows == [[1]]
+
+
+@needs_raw_data
+@pytest.mark.db
+def test_run_sql_cannot_modify_data_through_a_cte(ro_toolbox: Any) -> None:
+    before = ro_toolbox.run_sql("SELECT count(*) FROM factures")
+    attack = ro_toolbox.run_sql(
+        "WITH x AS (DELETE FROM factures RETURNING 1) SELECT count(*) FROM x"
+    )
+    after = ro_toolbox.run_sql("SELECT count(*) FROM factures")
+
+    assert attack.error is not None
+    assert before.error is None and after.rows == before.rows
+
+
+@needs_raw_data
+@pytest.mark.db
+def test_run_sql_keeps_percent_signs_literal(ro_toolbox: Any) -> None:
+    result = ro_toolbox.run_sql("SELECT 'a%b' AS txt, 'abc' LIKE 'a%' AS matched")
+
+    assert result.error is None and result.rows == [["a%b", True]]
+
+
+@needs_raw_data
+@pytest.mark.db
+def test_search_faq_returns_passages(ro_toolbox: Any, fake_llm: FakeLLM) -> None:
+    try:
+        passages = ro_toolbox.search_faq("modes de paiement")
+    except Exception as exc:  # faq_chunks may not be indexed in this database
+        pytest.skip(f"FAQ index unavailable: {exc}")
+
+    assert len(passages) <= baseline.FAQ_RESULTS

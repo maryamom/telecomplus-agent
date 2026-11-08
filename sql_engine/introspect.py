@@ -3,8 +3,10 @@
 Usage: `uv run python -m sql_engine.introspect --db-url ... --out context/telecomplus.draft.yaml`
 
 Reads `information_schema` and a sample of distinct values per column. Descriptions, glossary,
-examples and row filters are left for a human to fill in. Columns that look personal (by name)
-are flagged `pii` and never sampled, so no personal data ends up in the YAML.
+examples and row filters are left for a human to fill in. Columns whose NAME matches a personal
+or free-text word (see `PII_WORDS`) are flagged `pii` and not sampled. This is a name heuristic
+only: a personal column with an unexpected name is still sampled, so a human MUST review the
+draft (sample values included) before it is committed or used.
 """
 
 import argparse
@@ -46,6 +48,12 @@ PII_WORDS = frozenset(
         "mdp",
         "birth",
         "naissance",
+        "ville",
+        "postal",
+        "code",
+        # free-text columns, which can hold anything a customer typed
+        "sujet",
+        "description",
     }
 )
 # Types whose distinct values are worth showing to a model.

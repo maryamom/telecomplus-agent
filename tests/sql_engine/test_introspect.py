@@ -17,7 +17,20 @@ from sql_engine.introspect import (
 )
 
 
-@pytest.mark.parametrize("name", ["email", "telephone", "nom", "client_prenom", "Phone_Number"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "email",
+        "telephone",
+        "nom",
+        "client_prenom",
+        "Phone_Number",
+        "ville",
+        "code_postal",
+        "sujet",
+        "description",
+    ],
+)
 def test_pii_names_are_flagged(name: str) -> None:
     assert looks_like_pii(name)
 

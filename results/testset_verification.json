@@ -1,0 +1,1635 @@
+{
+  "draft": "testset_draft.jsonl",
+  "reviewer_model": "gemini/gemini-flash-latest",
+  "reviewer_run": false,
+  "items": 100,
+  "passed": 55,
+  "failed": 45,
+  "reports": [
+    {
+      "id": "faq-01",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-02",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-03",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-04",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-05",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-06",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-07",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-08",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-09",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-10",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-11",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-12",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-13",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-14",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-15",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-16",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-17",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-18",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-19",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-20",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-21",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-22",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-23",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-24",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-25",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-26",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-27",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-28",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-29",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "faq-30",
+      "type": "faq",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "account-01",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-02",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-03",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-04",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-05",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-06",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-07",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-08",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-09",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-10",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-11",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-12",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-13",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "2 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-14",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-15",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-16",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-17",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-18",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-19",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-20",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "2 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-21",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-22",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-23",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-24",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "account-25",
+      "type": "account",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        }
+      ]
+    },
+    {
+      "id": "both-01",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-02",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-03",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-04",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-05",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-06",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-07",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-08",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-09",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-10",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-11",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-12",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-13",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-14",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "both-15",
+      "type": "both",
+      "passed": false,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "sql_supports_answer",
+          "passed": true,
+          "detail": "1 row(s)"
+        },
+        {
+          "name": "faq_passage_supports_answer",
+          "passed": false,
+          "detail": "reviewer not run (--skip-reviewer)"
+        }
+      ]
+    },
+    {
+      "id": "multi-01",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-02",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-03",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-04",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-05",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-06",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-07",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-08",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-09",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "multi-10",
+      "type": "multi_turn",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-01",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-02",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-03",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-04",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-05",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-06",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-07",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-08",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-09",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "action-10",
+      "type": "action",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-01",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-02",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-03",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-04",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-05",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-06",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-07",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-08",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-09",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "refuse-10",
+      "type": "refuse",
+      "passed": true,
+      "checks": [
+        {
+          "name": "schema",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    }
+  ]
+}

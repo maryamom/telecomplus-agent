@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from api import main
 from common import llm
 from common.contracts import FaqPassage, QueryResult, Session
+from common.settings import get_settings
 from tests.conftest import FakeLLM
 
 
@@ -126,12 +127,16 @@ def test_chat_rejects_invalid_bodies(
     assert fake_llm.calls == []
 
 
+_MODEL = get_settings().model_synthesizer
+_PROVIDER = llm.provider_of(_MODEL)
+
+
 @pytest.mark.parametrize(
     ("error", "status_code"),
     [
         (llm.LLMResponseError("no answer"), 502),
-        (litellm.exceptions.APIError(500, "boom", "mistral", "mistral-large-latest"), 502),
-        (litellm.exceptions.RateLimitError("quota", "mistral", "mistral-large-latest"), 503),
+        (litellm.exceptions.APIError(500, "boom", _PROVIDER, _MODEL), 502),
+        (litellm.exceptions.RateLimitError("quota", _PROVIDER, _MODEL), 503),
     ],
 )
 def test_chat_maps_llm_failures_to_http_errors(

@@ -75,6 +75,14 @@ class UnsafeQueryError(ValueError):
     """The model's SQL is not a single query that the customer scoping can contain."""
 
 
+class ToolArgumentError(ValueError):
+    """The model called a tool with an unknown name or unusable arguments."""
+
+
+class FaqSearchError(RuntimeError):
+    """The FAQ index could not be searched (missing table, database error)."""
+
+
 class Toolbox(Protocol):
     def search_faq(self, query: str) -> list[FaqPassage]: ...
 
@@ -126,21 +134,29 @@ def scoped_sql(query: str, session: Session, tables: Sequence[Table] = TABLES) -
         [
             sql.SQL("WITH {} SELECT * FROM (\n").format(sql.SQL(", ").join(scopes)),
             sql.SQL(query),  # model text, checked above
-            sql.SQL("\n) AS result LIMIT {}").format(sql.Literal(MAX_ROWS)),
+            # One row more than the cap, so the caller can tell the result was cut.
+            sql.SQL("\n) AS result LIMIT {}").format(sql.Literal(MAX_ROWS + 1)),
         ]
     )
 
 
 class PostgresToolbox:
-    """Tools backed by the read-only `agent_ro` connection, scoped to one session."""
+    """Tools backed by the read-only `agent_ro` connection, scoped to one session.
+
+    `run_sql` returns up to MAX_ROWS + 1 rows: `run_tool` trims them and tells the model.
+    """
 
     def __init__(self, conn: psycopg.Connection[Any], session: Session) -> None:
         self._conn = conn
         self._session = session
 
     def search_faq(self, query: str) -> list[FaqPassage]:
-        with self._conn.transaction():
-            return index_faq.search(self._conn, query, k=FAQ_RESULTS)
+        """Raises FaqSearchError when the FAQ index cannot be queried."""
+        try:
+            with self._conn.transaction():
+                return index_faq.search(self._conn, query, k=FAQ_RESULTS)
+        except psycopg.Error as exc:
+            raise FaqSearchError(f"{type(exc).__name__}: {exc}".strip()) from exc
 
     def run_sql(self, query: str) -> QueryResult:
         try:
@@ -167,10 +183,10 @@ def _query_argument(arguments: str) -> str:
     try:
         parsed = json.loads(arguments)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"arguments are not valid JSON: {exc}") from exc
+        raise ToolArgumentError(f"arguments are not valid JSON: {exc}") from exc
     query = parsed.get("query") if isinstance(parsed, dict) else None
     if not isinstance(query, str) or not query.strip():
-        raise ValueError("argument 'query' must be a non-empty string")
+        raise ToolArgumentError("argument 'query' must be a non-empty string")
     return query
 
 
@@ -183,16 +199,23 @@ def run_tool(call: llm.ToolCall, tools: Toolbox, sources: list[str]) -> str:
     try:
         query = _query_argument(call.arguments)
         if call.name == "search_faq":
-            passages = tools.search_faq(query)
+            try:
+                passages = tools.search_faq(query)
+            except FaqSearchError as exc:
+                return json.dumps({"error": str(exc)}, ensure_ascii=False)
             sources.extend(f"{p.source_file} p.{p.page}" for p in passages)
             return json.dumps([p.model_dump() for p in passages], ensure_ascii=False)
         if call.name == "run_sql":
             result = tools.run_sql(query)
             if result.error is None:
                 sources.append(f"SQL: {result.sql}")
-            return result.model_dump_json()
-        raise ValueError(f"unknown tool {call.name!r}")
-    except ValueError as exc:
+            if len(result.rows) <= MAX_ROWS:
+                return result.model_dump_json()
+            payload = result.model_copy(update={"rows": result.rows[:MAX_ROWS]}).model_dump()
+            payload["truncated"] = f"only the first {MAX_ROWS} rows are shown; narrow the query"
+            return json.dumps(payload, ensure_ascii=False, default=str)
+        raise ToolArgumentError(f"unknown tool {call.name!r}")
+    except ToolArgumentError as exc:
         return json.dumps({"error": str(exc)}, ensure_ascii=False)
 
 

@@ -273,8 +273,12 @@ def complete_with_tools(
     turn = ToolTurn(
         content=message.content or None,
         tool_calls=[
-            ToolCall(id=c.id, name=c.function.name, arguments=c.function.arguments or "{}")
-            for c in getattr(message, "tool_calls", None) or []
+            ToolCall(
+                id=c.id or f"call_{index}",  # some providers send no id
+                name=c.function.name,
+                arguments=c.function.arguments or "{}",
+            )
+            for index, c in enumerate(getattr(message, "tool_calls", None) or [])
         ],
     )
     if turn.content is None and not turn.tool_calls:

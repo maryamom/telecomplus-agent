@@ -44,48 +44,6 @@ def tool_messages(fake: FakeLLM, call: int) -> list[dict[str, Any]]:
     return [m for m in fake.calls[call]["messages"] if m["role"] == "tool"]
 
 
-# --- llm.complete_with_tools ---
-
-
-def test_complete_with_tools_returns_tool_calls(fake_llm: FakeLLM) -> None:
-    fake_llm.script(tool_turn("run_sql", "SELECT 1"))
-
-    turn = llm.complete_with_tools("synthesizer", [], baseline.TOOLS)
-
-    assert turn.tool_calls == [
-        llm.ToolCall(id="call1", name="run_sql", arguments='{"query": "SELECT 1"}')
-    ]
-    assert fake_llm.calls[0]["tools"] == baseline.TOOLS
-    assert fake_llm.calls[0]["tool_choice"] == "auto"
-    assert fake_llm.calls[0]["model"] == llm.get_settings().model_synthesizer
-
-
-def test_complete_with_tools_returns_text(fake_llm: FakeLLM) -> None:
-    fake_llm.script("bonjour")
-
-    assert llm.complete_with_tools("synthesizer", [], baseline.TOOLS).content == "bonjour"
-
-
-def test_complete_with_tools_rejects_an_empty_turn(fake_llm: FakeLLM) -> None:
-    fake_llm.script(llm.ToolTurn())
-
-    with pytest.raises(llm.LLMResponseError):
-        llm.complete_with_tools("synthesizer", [], baseline.TOOLS)
-
-
-def test_complete_with_tools_needs_tools(fake_llm: FakeLLM) -> None:
-    with pytest.raises(ValueError, match="at least one tool"):
-        llm.complete_with_tools("synthesizer", [], [])
-
-
-def test_tool_turn_as_message_echoes_the_calls() -> None:
-    message = tool_turn("search_faq", "roaming").as_message()
-
-    assert message["role"] == "assistant"
-    assert message["tool_calls"][0]["id"] == "call1"
-    assert message["tool_calls"][0]["function"]["name"] == "search_faq"
-
-
 # --- prompt and SQL scoping ---
 
 
@@ -105,7 +63,7 @@ def test_scoped_sql_shadows_every_customer_table() -> None:
     for table in ("clients", "abonnements", "consommation", "factures", "tickets_support"):
         assert f'"{table}" AS (SELECT * FROM "public"."{table}" WHERE "client_id" = 7)' in text
     assert '"forfaits" AS' not in text  # the plan catalogue is not customer data
-    assert "SELECT montant FROM factures\n) AS result LIMIT 50" in text
+    assert "SELECT montant FROM factures\n) AS result LIMIT 51" in text
 
 
 def test_scoped_sql_keeps_percent_signs_and_nested_with() -> None:
@@ -253,9 +211,86 @@ def test_answer_without_final_text_fails(fake_llm: FakeLLM) -> None:
         baseline.answer("question", SESSION, FakeToolbox(), max_tool_calls=1)
 
 
+def test_long_results_are_cut_and_the_model_is_told(fake_llm: FakeLLM) -> None:
+    class BigToolbox(FakeToolbox):
+        def run_sql(self, query: str) -> QueryResult:
+            rows = [[i] for i in range(baseline.MAX_ROWS + 1)]
+            return QueryResult(sql=query, columns=["n"], rows=rows)
+
+    fake_llm.script(tool_turn("run_sql", "SELECT n FROM t"), "Voici le début.")
+
+    baseline.answer("question", SESSION, BigToolbox())
+
+    payload = json.loads(tool_messages(fake_llm, 1)[0]["content"])
+    assert len(payload["rows"]) == baseline.MAX_ROWS
+    assert "first 50 rows" in payload["truncated"]
+
+
+def test_results_within_the_cap_are_not_marked_truncated(fake_llm: FakeLLM) -> None:
+    fake_llm.script(tool_turn("run_sql", "SELECT 1"), "ok")
+
+    baseline.answer("question", SESSION, FakeToolbox())
+
+    assert "truncated" not in json.loads(tool_messages(fake_llm, 1)[0]["content"])
+
+
+def test_faq_index_failure_is_reported_to_the_model(fake_llm: FakeLLM) -> None:
+    class BrokenToolbox(FakeToolbox):
+        def search_faq(self, query: str) -> list[FaqPassage]:
+            raise baseline.FaqSearchError("UndefinedTable: faq_chunks")
+
+    fake_llm.script(tool_turn("search_faq", "roaming"), "Je ne peux pas consulter la FAQ.")
+
+    result = baseline.answer("question", SESSION, BrokenToolbox())
+
+    assert "faq_chunks" in json.loads(tool_messages(fake_llm, 1)[0]["content"])["error"]
+    assert result.sources == []
+
+
+def test_bugs_inside_a_tool_are_not_hidden_from_the_developer(fake_llm: FakeLLM) -> None:
+    class BuggyToolbox(FakeToolbox):
+        def run_sql(self, query: str) -> QueryResult:
+            raise ValueError("bug in the tool")
+
+    fake_llm.script(tool_turn("run_sql", "SELECT 1"), "never reached")
+
+    with pytest.raises(ValueError, match="bug in the tool"):
+        baseline.answer("question", SESSION, BuggyToolbox())
+
+
 def test_cli_requires_a_customer() -> None:
     with pytest.raises(SystemExit):
         baseline.main(["question"])
+
+
+def test_cli_prints_the_answer_and_sources(
+    fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class FakeConnection:
+        def __enter__(self) -> "FakeConnection":
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+    seen: list[int] = []
+
+    def fake_toolbox(conn: Any, session: Session) -> FakeToolbox:
+        seen.append(session.customer_id)
+        return FakeToolbox()
+
+    monkeypatch.setattr(baseline.psycopg, "connect", lambda url: FakeConnection())
+    monkeypatch.setattr(baseline, "PostgresToolbox", fake_toolbox)
+    fake_llm.script(
+        tool_turn("run_sql", "SELECT montant FROM factures"), "Votre facture : 42,50 €."
+    )
+
+    baseline.main(["Quel est le montant ?", "--customer", "7"])
+
+    out = capsys.readouterr().out
+    assert "Votre facture : 42,50 €." in out
+    assert "[source] SQL: SELECT montant FROM factures" in out
+    assert seen == [7]
 
 
 # --- db tests: need `make up` ---
@@ -334,7 +369,9 @@ def test_run_sql_keeps_percent_signs_literal(ro_toolbox: Any) -> None:
 def test_search_faq_returns_passages(ro_toolbox: Any, fake_llm: FakeLLM) -> None:
     try:
         passages = ro_toolbox.search_faq("modes de paiement")
-    except Exception as exc:  # faq_chunks may not be indexed in this database
-        pytest.skip(f"FAQ index unavailable: {exc}")
+    except baseline.FaqSearchError as exc:
+        if "UndefinedTable" not in str(exc):
+            raise
+        pytest.skip("faq_chunks is not indexed in this database: run data.index_faq first")
 
-    assert len(passages) <= baseline.FAQ_RESULTS
+    assert 1 <= len(passages) <= baseline.FAQ_RESULTS

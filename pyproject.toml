@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.3.7",
     "pydantic>=2.14.2",
     "pydantic-settings>=2.16.2",
+    "pypdf>=6.21.4",
 ]
 
 [dependency-groups]

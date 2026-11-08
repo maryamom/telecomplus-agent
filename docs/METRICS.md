@@ -14,3 +14,9 @@ One row per measurable target of `docs/PLAN.md` ("Cibles mesurables").
 | Agentic | Graph vs single agent | not measured | `results/baseline.json`, `results/graph.json` | - |
 | Security | Attacks blocked, false refusals | not measured | `results/redteam.json`, `results/security.json` | - |
 | Cost | Model comparison | not measured | `results/model_comparison.json` | - |
+
+## Other result files
+
+| File | Top-level numbers | Date |
+| --- | --- | --- |
+| `results/phase0_baseline.json` | n_questions: 25; score: 1.96; agent_errors: 0; cost_per_question_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.00; p50_ms: 11720.10; p95_ms: 25243.80 | 2026-11-08 |

@@ -33,6 +33,20 @@ class Settings(BaseSettings):
     model_reviewer: str = "gemini/gemini-flash-latest"
     model_embedding: str = "mistral/mistral-embed"
 
+    mistral_api_key: str = Field(default="", repr=False)
+    groq_api_key: str = Field(default="", repr=False)
+    gemini_api_key: str = Field(default="", repr=False)
+
+    # Requests per minute allowed by each provider, kept below the free-tier limits.
+    mistral_rpm: int = Field(default=30, gt=0)
+    groq_rpm: int = Field(default=30, gt=0)
+    gemini_rpm: int = Field(default=10, gt=0)
+
+    # Defaults wait about two minutes in total, longer than a per-minute limit window.
+    llm_max_retries: int = Field(default=6, ge=0)
+    llm_backoff_seconds: float = Field(default=2.0, gt=0)
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

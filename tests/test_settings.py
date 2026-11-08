@@ -63,10 +63,13 @@ def test_settings_are_immutable() -> None:
 @pytest.mark.usefixtures("clean_env")
 def test_repr_hides_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-very-secret")
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral-very-secret")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-very-secret")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-very-secret")
 
     text = repr(Settings())
 
-    assert "sk-very-secret" not in text
+    assert "very-secret" not in text
     assert "postgres:postgres" not in text
 
 

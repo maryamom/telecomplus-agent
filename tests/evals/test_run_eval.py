@@ -1,0 +1,198 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from litellm.exceptions import RateLimitError
+
+from common import llm
+from evals import judge, run_eval
+from evals.run_eval import Outcome
+from evals.schema import TestItem
+from tests.conftest import FakeLLM
+
+ITEMS = [
+    {
+        "id": "faq-01",
+        "version": "v1",
+        "type": "faq",
+        "turns": ["Quels modes de paiement ?"],
+        "expected_answer": "Carte et virement.",
+        "sources": [{"file": "f.pdf", "page": 1}],
+    },
+    {
+        "id": "account-01",
+        "version": "v1",
+        "type": "account",
+        "customer_id": 1,
+        "turns": ["Quel est mon forfait ?"],
+        "expected_answer": "Essentiel 5GB.",
+        "reference_sql": "SELECT 'Essentiel 5GB'",
+    },
+    {
+        "id": "action-01",
+        "version": "v1",
+        "type": "action",
+        "customer_id": 3,
+        "turns": ["Ouvre un ticket."],
+        "expected_tool": "create_ticket",
+        "expected_args": {"categorie": "Réseau"},
+    },
+]
+GOOD = judge.JudgeScores(correct=2, grounded=2, complete=2)
+MIXED = judge.JudgeScores(correct=2, grounded=1, complete=0, unsupported_claims=["invented"])
+
+
+@pytest.fixture
+def testset(tmp_path: Path) -> Path:
+    path = tmp_path / "set.jsonl"
+    path.write_text("\n".join(json.dumps(i) for i in ITEMS) + "\n", encoding="utf-8")
+    return path
+
+
+def good_agent(item: TestItem) -> Outcome:
+    if item.type == "action":
+        return Outcome(
+            text="Ticket ouvert.", tool="create_ticket", tool_args={"categorie": "Réseau"}
+        )
+    return Outcome(text="Réponse.", rows=[["Essentiel 5GB"]])
+
+
+def reference(query: str) -> list[list[Any]]:
+    return [["Essentiel 5GB"]]
+
+
+def run_main(
+    testset: Path, tmp_path: Path, agent: run_eval.AgentFn = good_agent, runs: int = 1
+) -> int:
+    args = ["--testset", str(testset), "--set", "full", "--runs", str(runs), "--workers", "1"]
+    args += ["--results-dir", str(tmp_path / "results")]
+    return run_eval.main(args, agent_fn=agent, reference_fn=reference)
+
+
+def read_result(tmp_path: Path) -> dict[str, Any]:
+    (path,) = (tmp_path / "results").glob("*_baseline.json")
+    data: dict[str, Any] = json.loads(path.read_text())
+    return data
+
+
+def test_end_to_end_scores_each_type(
+    fake_llm: FakeLLM, testset: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_llm.script(GOOD, MIXED)
+    assert run_main(testset, tmp_path) == 0
+    result = read_result(tmp_path)
+    assert result["score_by_type"]["faq"]["mean"] == 2.0
+    assert result["score_by_type"]["account"]["mean"] == 1.0  # (2 + 1 + 0) / 3
+    assert result["score_by_type"]["action"]["mean"] == 2.0
+    assert result["execution_accuracy"]["mean"] == 1.0
+    assert result["hallucination_rate"]["mean"] == 0.5
+    assert result["consistency"] is None  # one run
+    assert len(fake_llm.calls) == 2  # the action item is never judged
+    out = capsys.readouterr().out
+    assert "execution accuracy" in out and "p95 latency" in out
+
+
+def test_wrong_tool_and_wrong_rows_score_low(
+    fake_llm: FakeLLM, testset: Path, tmp_path: Path
+) -> None:
+    def bad_agent(item: TestItem) -> Outcome:
+        return Outcome(text="Réponse.", tool="other_tool", rows=[["Autre"]])
+
+    fake_llm.script(GOOD, GOOD)
+    assert run_main(testset, tmp_path, bad_agent) == 0
+    result = read_result(tmp_path)
+    assert result["score_by_type"]["action"]["mean"] == 0.0
+    assert result["execution_accuracy"]["mean"] == 0.0
+
+
+def test_second_run_resumes_from_cache(fake_llm: FakeLLM, testset: Path, tmp_path: Path) -> None:
+    fake_llm.script(GOOD, GOOD)
+    assert run_main(testset, tmp_path) == 0
+    calls = len(fake_llm.calls)
+
+    def no_agent(item: TestItem) -> Outcome:
+        raise AssertionError("cached items must not run again")
+
+    assert run_main(testset, tmp_path, no_agent) == 0
+    assert len(fake_llm.calls) == calls
+
+
+def test_judge_failure_gives_no_score_and_is_retried(
+    fake_llm: FakeLLM, testset: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # faq is judged first (workers=1); the account item then gets only unusable replies.
+    fake_llm.script(GOOD, "not json")
+    assert run_main(testset, tmp_path) == 1  # unfinished: no result file
+    assert not list((tmp_path / "results").glob("*_baseline.json"))
+    assert "judge failed" in capsys.readouterr().err
+    fake_llm.script(GOOD)  # next run: only the failed pair is judged again
+    assert run_main(testset, tmp_path) == 0
+    assert read_result(tmp_path)["judge_errors"] == 0
+
+
+def test_agent_without_answer_scores_zero(fake_llm: FakeLLM, testset: Path, tmp_path: Path) -> None:
+    def silent(item: TestItem) -> Outcome:
+        raise llm.LLMResponseError("no final answer")
+
+    assert run_main(testset, tmp_path, silent) == 0
+    result = read_result(tmp_path)
+    assert result["score"]["mean"] == 0.0
+    assert result["agent_errors"] == 3
+    assert not fake_llm.calls
+
+
+def test_rate_limit_leaves_pairs_unfinished(
+    fake_llm: FakeLLM, testset: Path, tmp_path: Path
+) -> None:
+    def limited(item: TestItem) -> Outcome:
+        raise RateLimitError("quota", "p", "m")
+
+    assert run_main(testset, tmp_path, limited) == 1
+    assert not list((tmp_path / "results").glob("*.json"))
+
+
+def test_consistency_across_runs(fake_llm: FakeLLM, testset: Path, tmp_path: Path) -> None:
+    fake_llm.script(GOOD, GOOD, GOOD, MIXED)  # faq: 2, 2; account: 2, 1
+    assert run_main(testset, tmp_path, runs=2) == 0
+    result = read_result(tmp_path)
+    assert result["runs"] == 2
+    # faq and action are stable, account is not
+    assert result["consistency"] == pytest.approx(2 / 3, abs=1e-3)
+    assert result["score_by_type"]["account"]["n_runs"] == 2
+
+
+def test_smoke_set_selects_listed_ids(testset: Path, tmp_path: Path) -> None:
+    items = run_eval.load_items(testset)
+    ids = tmp_path / "ids.txt"
+    ids.write_text("action-01\nfaq-01\n")
+    assert [i.id for i in run_eval.select_items(items, "smoke", ids)] == ["faq-01", "action-01"]
+    assert len(run_eval.select_items(items, "full", ids)) == 3
+
+
+def test_smoke_set_failures(testset: Path, tmp_path: Path) -> None:
+    items = run_eval.load_items(testset)
+    with pytest.raises(FileNotFoundError):
+        run_eval.select_items(items, "smoke", tmp_path / "missing.txt")
+    bad = tmp_path / "bad.txt"
+    bad.write_text("nope-99\n")
+    with pytest.raises(ValueError, match="nope-99"):
+        run_eval.select_items(items, "smoke", bad)
+
+
+def test_unavailable_agent_exits_2(
+    testset: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unavailable(name: str) -> run_eval.AgentFn:
+        raise run_eval.AgentUnavailableError("agent.graph does not exist yet")
+
+    monkeypatch.setattr(run_eval, "make_agent", unavailable)
+    args = ["--testset", str(testset), "--agent", "graph", "--results-dir", str(tmp_path / "r")]
+    assert run_eval.main(args) == 2
+
+
+def test_cache_key_changes_with_model_or_item() -> None:
+    item = TestItem.model_validate(ITEMS[0])
+    a = run_eval.cache_key(item, "baseline", {"judge": "m1"})
+    assert a != run_eval.cache_key(item, "baseline", {"judge": "m2"})
+    assert a != run_eval.cache_key(item, "graph", {"judge": "m1"})

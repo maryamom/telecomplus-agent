@@ -19,6 +19,10 @@ unsupported claim. Consistency is the share of items whose scored runs all got t
 (None with one run). Latency is the wall time of the agent call; cost is LiteLLM's list price of
 the agent's calls (the judge is counted apart).
 
+Regression gate: when `results/baseline.json` exists (`--baseline`), every score, the execution
+accuracy and the hallucination rate are compared to it; a metric worse by more than 2 x the
+observed std makes the exit code 1.
+
 Finished (item, run) pairs are cached in `results/.cache/run_eval/<agent>/`, so a run cut by a
 provider quota resumes where it stopped. The result file is written only when every pair finished.
 """
@@ -54,6 +58,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TESTSET = ROOT / "evals" / "testset_v1.jsonl"
 SMOKE_IDS = ROOT / "evals" / "smoke_ids.txt"
 RESULTS_DIR = ROOT / "results"
+BASELINE = RESULTS_DIR / "baseline.json"
+EPSILON = 1e-9  # float noise only, never a tolerance
 DEFAULT_CUSTOMER_ID = 1  # items with no customer (faq) still need a session
 DEFAULT_WORKERS = 4
 MAX_SCORE = 2.0
@@ -418,6 +424,55 @@ def format_table(summary: Mapping[str, Any]) -> str:
     return "\n".join([header, *(f"{name:<{width}}  {value}" for name, value in rows)])
 
 
+# ---------------------------------------------------------------- regression gate
+
+
+class Regression(Contract):
+    """One metric that got worse than the baseline by more than the tolerance."""
+
+    metric: str
+    baseline: float
+    current: float
+    tolerance: float
+
+
+def _gated_metrics(summary: Mapping[str, Any]) -> dict[str, tuple[Mapping[str, Any], bool]]:
+    """Metrics with a mean and std, each with True when higher is better."""
+    metrics: dict[str, tuple[Mapping[str, Any], bool]] = {}
+    for name in ("score", "execution_accuracy", "hallucination_rate"):
+        if summary.get(name):
+            metrics[name] = (summary[name], name != "hallucination_rate")
+    for kind, stats in summary.get("score_by_type", {}).items():
+        metrics[f"score_{kind}"] = (stats, True)
+    return metrics
+
+
+def regressions(current: Mapping[str, Any], baseline: Mapping[str, Any]) -> list[Regression]:
+    """Metrics worse than the baseline by more than 2 x the observed std.
+
+    The observed std is the larger of the two files' std for that metric (0 with a single run,
+    so then any drop counts). Metrics missing from either file are not compared.
+    """
+    base_metrics = _gated_metrics(baseline)
+    found: list[Regression] = []
+    for name, (now, higher_is_better) in _gated_metrics(current).items():
+        if name not in base_metrics:
+            continue
+        before = base_metrics[name][0]
+        tolerance = 2 * max(float(now["std"]), float(before["std"]))
+        drop = (before["mean"] - now["mean"]) * (1 if higher_is_better else -1)
+        if drop > tolerance + EPSILON:
+            found.append(
+                Regression(
+                    metric=name,
+                    baseline=before["mean"],
+                    current=now["mean"],
+                    tolerance=tolerance,
+                )
+            )
+    return found
+
+
 # ---------------------------------------------------------------- real agents
 
 
@@ -533,6 +588,9 @@ def main(
     parser.add_argument("--smoke-ids", type=Path, default=SMOKE_IDS)
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     parser.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
+    parser.add_argument(
+        "--baseline", type=Path, default=BASELINE, help="reference result for the regression gate"
+    )
     parser.add_argument("--cache-dir", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.runs < 1:
@@ -566,6 +624,19 @@ def main(
     output.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(format_table(summary))
     print(f"wrote {output}")
+    if not args.baseline.is_file():
+        print(f"regression gate skipped: {args.baseline.name} does not exist")
+        return 0
+    worse = regressions(summary, json.loads(args.baseline.read_text(encoding="utf-8")))
+    for r in worse:
+        print(
+            f"REGRESSION {r.metric}: {r.current:.4f} vs baseline {r.baseline:.4f} "
+            f"(tolerance {r.tolerance:.4f})",
+            file=sys.stderr,
+        )
+    if worse:
+        return 1
+    print("regression gate passed")
     return 0
 
 

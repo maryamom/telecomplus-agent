@@ -29,13 +29,20 @@ from sql_engine.introspect import (
         "code_postal",
         "sujet",
         "description",
+        "FirstName",
+        "clientEmail",
+        "telephone2",
+        "email2",
     ],
 )
 def test_pii_names_are_flagged(name: str) -> None:
     assert looks_like_pii(name)
 
 
-@pytest.mark.parametrize("name", ["montant", "statut", "client_id", "nomenclature", "date_debut"])
+@pytest.mark.parametrize(
+    "name",
+    ["montant", "statut", "client_id", "nomenclature", "date_debut", "montantTotal", "InvoiceId"],
+)
 def test_other_names_are_not_flagged(name: str) -> None:
     assert not looks_like_pii(name)
 

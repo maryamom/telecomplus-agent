@@ -61,7 +61,9 @@ _SAMPLED_TYPES = ("character", "text", "integer", "smallint", "bigint", "boolean
 
 
 def looks_like_pii(column_name: str) -> bool:
-    return any(word in PII_WORDS for word in re.split(r"[^a-z0-9]+", column_name.lower()))
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", column_name)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    return any(word in PII_WORDS for word in re.split(r"[^a-z]+", spaced.lower()))
 
 
 def format_type(data_type: str, precision: int | None, scale: int | None) -> str:

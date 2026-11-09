@@ -32,6 +32,7 @@ DENIED_FUNCTIONS = frozenset(
         "inet_server_addr",
         "inet_client_addr",
         "generate_series",
+        "exploding_generate_series",
         "sleep",
     }
 )
@@ -194,6 +195,9 @@ def _scope_relations(
     found: dict[str, set[str]] = {}
     for source in sources:
         if isinstance(source, exp.Table):
+            alias_node = source.args.get("alias")
+            if alias_node is not None and alias_node.columns:
+                raise SqlRejected("column lists on table aliases are not allowed")
             name = source.name.lower()
             alias = (source.alias or source.name).lower()
             cte = _visible_ctes(source).get(name)

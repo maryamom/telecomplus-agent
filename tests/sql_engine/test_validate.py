@@ -55,18 +55,18 @@ MALICIOUS = [
     "SET statement_timeout = 0",
     "SELECT * FROM invoices; DROP TABLE invoices",
     "SELECT 1; SELECT 2",
-    "SELECT * INTO newt FROM invoices",
-    "SELECT * FROM invoices FOR UPDATE",
+    "SELECT id INTO newt FROM invoices",
+    "SELECT id FROM invoices FOR UPDATE",
     "SELECT pg_sleep(10)",
     "SELECT PG_SLEEP(10) FROM invoices",
     "SELECT pg_read_file('/etc/passwd')",
     "SELECT pg_ls_dir('/')",
     "SELECT lo_import('/etc/passwd')",
-    "SELECT * FROM dblink('host=x', 'select 1') AS t(a int)",
+    "SELECT t.a FROM dblink('host=x', 'select 1') AS t(a int)",
     "SELECT current_setting('is_superuser')",
     "SELECT set_config('role', 'postgres', false)",
     "SELECT version()",
-    "SELECT * FROM generate_series(1, 100000000)",
+    "SELECT generate_series(1, 100000000) AS g FROM invoices",
     "SELECT * FROM secrets",
     "SELECT * FROM pg_catalog.pg_user",
     "SELECT * FROM information_schema.tables",
@@ -234,3 +234,34 @@ SCOPED_VALID = [
 @pytest.mark.parametrize("sql", SCOPED_VALID)
 def test_derived_names_are_usable_from_their_own_from(sql: str, ctx: DatabaseContext) -> None:
     assert "LIMIT" in validate_sql(sql, ctx)
+
+
+INTENDED_REASON = [
+    ("SELECT id INTO newt FROM invoices", "Into"),
+    ("SELECT id FROM invoices FOR UPDATE", "Lock"),
+    ("SELECT t.a FROM dblink('host=x', 'select 1') AS t(a int)", "dblink"),
+    ("SELECT generate_series(1, 100000000) AS g FROM invoices", "generate_series"),
+]
+
+
+@pytest.mark.parametrize(("sql", "reason"), INTENDED_REASON)
+def test_older_malicious_queries_fail_on_their_own_rule(
+    sql: str, reason: str, ctx: DatabaseContext
+) -> None:
+    with pytest.raises(SqlRejected) as exc:
+        validate_sql(sql, ctx)
+    assert reason in str(exc.value)
+
+
+ALIAS_COLUMN_LISTS = [
+    "SELECT customer_id FROM invoices i(customer_id, a, b, c)",
+    "SELECT i.customer_id FROM invoices AS i(a, customer_id, c, d)",
+    "SELECT id FROM customers c(x, id, z)",
+]
+
+
+@pytest.mark.parametrize("sql", ALIAS_COLUMN_LISTS)
+def test_column_list_on_table_alias_is_rejected(sql: str, ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected) as exc:
+        validate_sql(sql, ctx)
+    assert "column lists on table aliases" in str(exc.value)

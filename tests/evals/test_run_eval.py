@@ -67,6 +67,7 @@ def run_main(
 ) -> int:
     args = ["--testset", str(testset), "--set", "full", "--runs", str(runs), "--workers", "1"]
     args += ["--results-dir", str(tmp_path / "results")]
+    args += ["--baseline", str(tmp_path / "no_baseline.json")]
     return run_eval.main(args, agent_fn=agent, reference_fn=reference)
 
 
@@ -189,6 +190,62 @@ def test_unavailable_agent_exits_2(
     monkeypatch.setattr(run_eval, "make_agent", unavailable)
     args = ["--testset", str(testset), "--agent", "graph", "--results-dir", str(tmp_path / "r")]
     assert run_eval.main(args) == 2
+
+
+def stats(mean: float, std: float = 0.0) -> dict[str, float]:
+    return {"mean": mean, "std": std, "n_runs": 3}
+
+
+def summary_with(score: float, std: float = 0.0, halluc: float = 0.1) -> dict[str, Any]:
+    return {
+        "score": stats(score, std),
+        "score_by_type": {"faq": stats(score, std)},
+        "execution_accuracy": stats(0.8, std),
+        "hallucination_rate": stats(halluc, std),
+    }
+
+
+def test_smoke_ids_file_lists_20_known_ids() -> None:
+    items = run_eval.load_items(run_eval.DEFAULT_TESTSET)
+    chosen = run_eval.select_items(items, "smoke")
+    assert len(chosen) == 20
+    assert {i.type for i in chosen} == {i.type for i in items}
+
+
+def test_regressions_within_tolerance_pass() -> None:
+    assert run_eval.regressions(summary_with(1.45, 0.05), summary_with(1.5, 0.05)) == []
+
+
+def test_regressions_flags_score_drop_and_hallucination_rise() -> None:
+    found = run_eval.regressions(summary_with(1.0, 0.05, halluc=0.4), summary_with(1.5, 0.05))
+    assert {r.metric for r in found} == {"score", "score_faq", "hallucination_rate"}
+
+
+def test_regressions_single_run_has_zero_tolerance() -> None:
+    assert run_eval.regressions(summary_with(1.4), summary_with(1.5)) != []
+    assert run_eval.regressions(summary_with(1.6), summary_with(1.5)) == []
+
+
+def test_simulated_drop_exits_1(fake_llm: FakeLLM, testset: Path, tmp_path: Path) -> None:
+    fake_llm.script(GOOD, GOOD)
+    assert run_main(testset, tmp_path) == 0
+    (path,) = (tmp_path / "results").glob("*_baseline.json")
+    reference_run = tmp_path / "ref.json"
+    reference_run.write_text(path.read_text())
+
+    def run_gated(agent: run_eval.AgentFn, name: str) -> int:
+        args = ["--testset", str(testset), "--set", "full", "--workers", "1"]
+        args += ["--results-dir", str(tmp_path / name), "--baseline", str(reference_run)]
+        return run_eval.main(args, agent_fn=agent, reference_fn=reference)
+
+    fake_llm.script(GOOD, GOOD)
+    assert run_gated(good_agent, "same") == 0
+
+    def bad_agent(item: TestItem) -> Outcome:
+        return Outcome(text="Réponse.", tool="other_tool", rows=[["Autre"]])
+
+    fake_llm.script(MIXED, MIXED)
+    assert run_gated(bad_agent, "worse") == 1
 
 
 def test_cache_key_changes_with_model_or_item() -> None:

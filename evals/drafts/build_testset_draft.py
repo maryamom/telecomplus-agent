@@ -356,7 +356,7 @@ ACCOUNT: list[SqlItem] = [
         1,
         "Combien de mes factures sont en retard de paiement ?",
         "SELECT COUNT(*) FROM factures WHERE client_id = 1 AND statut_paiement = 'En retard'",
-        "Une seule de vos factures est en retard (septembre 2025).",
+        "1 seule de vos factures est en retard (septembre 2025).",
         ["1"],
     ),
     (
@@ -430,7 +430,7 @@ ACCOUNT: list[SqlItem] = [
         "Quelles factures n'ai-je pas encore payées ?",
         "SELECT mois, montant, statut_paiement FROM factures "
         "WHERE client_id = 18 AND statut_paiement <> 'Payée' ORDER BY mois",
-        "Deux factures sont impayées : octobre 2025 (83.19 €, en retard) et novembre 2025 "
+        "Deux factures sont impayées : octobre 2025 (mois 2025-10, 83.19 €, en retard) et novembre 2025 "
         "(24.99 €, en attente).",
         ["83.19", "24.99"],
     ),

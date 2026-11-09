@@ -29,9 +29,12 @@ def isolate_sql(sql: str, context: DatabaseContext, customer_id: int) -> str:
     if not filters:
         return sql
     try:
-        tree = sqlglot.parse_one(sql, dialect=DIALECT)
+        statements = sqlglot.parse(sql, dialect=DIALECT)
     except SqlglotError as exc:
         raise IsolationError(f"cannot parse the query: {exc}") from exc
+    if len(statements) != 1 or statements[0] is None:
+        raise IsolationError("expected exactly one statement")
+    tree = statements[0]
 
     cte_names = {str(cte.alias).lower() for cte in tree.find_all(exp.CTE)}
     shadowed = cte_names & filters.keys()

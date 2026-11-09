@@ -169,8 +169,26 @@ REGRESSIONS = [
     "SELECT 1 AS password FROM customers WHERE password = 1",
     "SELECT id FROM customers WHERE id IN (SELECT 1 AS password FROM invoices) ORDER BY password",
     # FETCH FIRST bypasses max_rows
-    "SELECT * FROM invoices FETCH FIRST 100000000 ROWS ONLY",
+    "SELECT id FROM invoices FETCH FIRST 100000000 ROWS ONLY",
 ]
+
+
+def test_fetch_first_is_rejected_with_its_own_reason(ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected) as exc:
+        validate_sql("SELECT id FROM invoices FETCH FIRST 100000000 ROWS ONLY", ctx)
+    assert "FETCH FIRST is not allowed" in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT count(*) FROM unnest(ARRAY[1, 2]) AS u",
+        "SELECT count(*) FROM (VALUES (1)) AS v(a), LATERAL generate_series(1, 3) AS g",
+    ],
+)
+def test_disallowed_from_source_without_column_is_rejected(sql: str, ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected):
+        validate_sql(sql, ctx)
 
 
 @pytest.mark.parametrize("sql", REGRESSIONS)
@@ -257,6 +275,8 @@ ALIAS_COLUMN_LISTS = [
     "SELECT customer_id FROM invoices i(customer_id, a, b, c)",
     "SELECT i.customer_id FROM invoices AS i(a, customer_id, c, d)",
     "SELECT id FROM customers c(x, id, z)",
+    # no column reference at all: the check must not depend on a Column node
+    "SELECT count(*) FROM invoices i(customer_id, a, b, c)",
 ]
 
 

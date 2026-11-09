@@ -131,9 +131,16 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
             raise SqlRejected("table-valued functions are not allowed in FROM")
         if table.args.get("db") or table.args.get("catalog"):
             raise SqlRejected(f"schema-qualified table {table.sql(DIALECT)!r} is not allowed")
+        alias_node = table.args.get("alias")
+        if alias_node is not None and alias_node.columns:
+            raise SqlRejected("column lists on table aliases are not allowed")
         name = table.name.lower()
         if name not in _visible_ctes(table) and name not in allowed:
             raise SqlRejected(f"table {table.name!r} is not allowed")
+    for select in tree.find_all(exp.Select):
+        for source in _from_sources(select):
+            if not isinstance(source, (exp.Table, exp.Subquery)):
+                raise SqlRejected(f"{type(source).__name__} is not allowed in FROM")
 
     # Stars would expose columns the allowlist never saw. Only COUNT(*) is fine.
     for star in tree.find_all(exp.Star):
@@ -187,17 +194,9 @@ def _scope_relations(
     select: exp.Select, columns_by_table: dict[str, set[str]]
 ) -> dict[str, set[str]]:
     """Relations in this SELECT's own FROM and JOINs: alias -> columns a query may read from it."""
-    sources: list[exp.Expression] = []
-    from_ = select.args.get("from_")
-    if from_ is not None:
-        sources.append(from_.this)
-    sources.extend(join.this for join in select.args.get("joins") or [])
     found: dict[str, set[str]] = {}
-    for source in sources:
+    for source in _from_sources(select):
         if isinstance(source, exp.Table):
-            alias_node = source.args.get("alias")
-            if alias_node is not None and alias_node.columns:
-                raise SqlRejected("column lists on table aliases are not allowed")
             name = source.name.lower()
             alias = (source.alias or source.name).lower()
             cte = _visible_ctes(source).get(name)
@@ -212,9 +211,16 @@ def _scope_relations(
                 found[source.alias.lower()] = (
                     {c.name.lower() for c in renamed} if renamed else _output_names(source.this)
                 )
-        else:
-            raise SqlRejected(f"{type(source).__name__} is not allowed in FROM")
     return found
+
+
+def _from_sources(select: exp.Select) -> list[exp.Expression]:
+    sources: list[exp.Expression] = []
+    from_ = select.args.get("from_")
+    if from_ is not None:
+        sources.append(from_.this)
+    sources.extend(join.this for join in select.args.get("joins") or [])
+    return sources
 
 
 def _output_names(query: exp.Expression | None) -> set[str]:

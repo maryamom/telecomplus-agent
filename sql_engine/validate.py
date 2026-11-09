@@ -124,75 +124,106 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
     if shadowing:
         raise SqlRejected(f"CTE name {sorted(shadowing)[0]!r} shadows a table")
 
-    alias_to_table: dict[str, str] = {}
-    real_tables: set[str] = set()
+    columns_by_table = {t.name.lower(): {c.name.lower() for c in t.columns} for t in context.tables}
     for table in tree.find_all(exp.Table):
         if not isinstance(table.this, exp.Identifier):
             raise SqlRejected("table-valued functions are not allowed in FROM")
         if table.args.get("db") or table.args.get("catalog"):
             raise SqlRejected(f"schema-qualified table {table.sql(DIALECT)!r} is not allowed")
         name = table.name.lower()
-        if name in _visible_cte_names(table):
-            continue
-        if name not in allowed:
+        if name not in _visible_ctes(table) and name not in allowed:
             raise SqlRejected(f"table {table.name!r} is not allowed")
-        real_tables.add(name)
-        alias_to_table[(table.alias or table.name).lower()] = name
-
-    columns_of: dict[str, set[str]] = {}
-    for name in real_tables:
-        table_ctx = next(t for t in context.tables if t.name.lower() == name)
-        columns_of[name] = {c.name.lower() for c in table_ctx.columns}
-
-    known_columns: set[str] = set().union(*columns_of.values()) if columns_of else set()
-
-    # Output columns of CTEs and derived tables, by alias. Their inner columns are checked
-    # on their own, so these names are safe to reference from the outer query.
-    derived: dict[str, set[str]] = {}
-    for cte in tree.find_all(exp.CTE):
-        derived.setdefault(str(cte.alias).lower(), set()).update(_output_names(cte.this))
-    for sub in tree.find_all(exp.Subquery):
-        if sub.alias:
-            derived.setdefault(sub.alias.lower(), set()).update(_output_names(sub.this))
-    for table_alias in tree.find_all(exp.TableAlias):
-        if table_alias.columns:
-            derived.setdefault(str(table_alias.name).lower(), set()).update(
-                c.name.lower() for c in table_alias.columns
-            )
-    derived_columns: set[str] = set().union(*derived.values()) if derived else set()
 
     # Stars would expose columns the allowlist never saw. Only COUNT(*) is fine.
     for star in tree.find_all(exp.Star):
         if not isinstance(star.parent, exp.Count):
             raise SqlRejected("SELECT * and t.* are not allowed, list the columns")
 
+    relations: dict[int, dict[str, set[str]]] = {}
     for column in tree.find_all(exp.Column):
         if column.args.get("db") or column.args.get("catalog"):
             raise SqlRejected(f"schema-qualified column {column.sql(DIALECT)!r} is not allowed")
+        scopes = _scope_chain(column)
+        for scope in scopes:
+            if id(scope) not in relations:
+                relations[id(scope)] = _scope_relations(scope, columns_by_table)
+        visible = [relations[id(scope)] for scope in scopes]
         qualifier = column.table.lower()
-        if qualifier and qualifier not in alias_to_table and qualifier not in derived:
-            raise SqlRejected(f"unknown table or alias {column.table!r}")
         name = column.name.lower()
         if qualifier:
-            in_base = qualifier in alias_to_table and name in columns_of[alias_to_table[qualifier]]
-            if not in_base and name not in derived.get(qualifier, set()):
+            # The innermost scope that defines the alias wins (inner shadows outer).
+            owner = next((rel[qualifier] for rel in visible if qualifier in rel), None)
+            if owner is None:
+                raise SqlRejected(f"unknown table or alias {column.table!r}")
+            if name not in owner:
                 raise SqlRejected(f"column {qualifier}.{name} is not allowed")
-        elif name not in known_columns and name not in derived_columns:
+        elif not any(name in cols for rel in visible for cols in rel.values()):
             if not _is_own_order_by_alias(column, name):
                 raise SqlRejected(f"column {name!r} is not allowed")
+
+
+def _is_from_source(node: exp.Expr) -> bool:
+    return isinstance(node, exp.Subquery) and isinstance(node.parent, (exp.From, exp.Join))
+
+
+def _scope_chain(node: exp.Expression) -> list[exp.Select]:
+    """SELECTs whose FROM a column can see: its own, then enclosing ones for correlated subqueries.
+
+    The walk stops at a CTE body and at a derived table in FROM: neither sees the outer query.
+    """
+    chain: list[exp.Select] = []
+    parent = node.parent
+    while parent is not None:
+        if isinstance(parent, exp.CTE) or _is_from_source(parent):
+            break
+        if isinstance(parent, exp.Select):
+            chain.append(parent)
+        parent = parent.parent
+    return chain
+
+
+def _scope_relations(
+    select: exp.Select, columns_by_table: dict[str, set[str]]
+) -> dict[str, set[str]]:
+    """Relations in this SELECT's own FROM and JOINs: alias -> columns a query may read from it."""
+    sources: list[exp.Expression] = []
+    from_ = select.args.get("from_")
+    if from_ is not None:
+        sources.append(from_.this)
+    sources.extend(join.this for join in select.args.get("joins") or [])
+    found: dict[str, set[str]] = {}
+    for source in sources:
+        if isinstance(source, exp.Table):
+            name = source.name.lower()
+            alias = (source.alias or source.name).lower()
+            cte = _visible_ctes(source).get(name)
+            if cte is None:
+                found[alias] = columns_by_table.get(name, set())
+            else:
+                renamed = cte.alias_column_names
+                found[alias] = {c.lower() for c in renamed} if renamed else _output_names(cte.this)
+        elif isinstance(source, exp.Subquery):
+            if source.alias:
+                renamed = source.args["alias"].columns
+                found[source.alias.lower()] = (
+                    {c.name.lower() for c in renamed} if renamed else _output_names(source.this)
+                )
+        else:
+            raise SqlRejected(f"{type(source).__name__} is not allowed in FROM")
+    return found
 
 
 def _output_names(query: exp.Expression | None) -> set[str]:
     return {item.alias_or_name.lower() for item in getattr(query, "selects", [])}
 
 
-def _visible_cte_names(node: exp.Expression) -> set[str]:
-    """CTE names a table reference can see: those of enclosing WITH clauses.
+def _visible_ctes(node: exp.Expression) -> dict[str, exp.CTE]:
+    """CTEs a table reference can see, by name: those of enclosing WITH clauses, nearest first.
 
     Inside a CTE body only the CTEs defined before it are visible (non-recursive WITH),
     so `WITH t AS (SELECT * FROM t)` reads the real table `t`, which the allowlist then checks.
     """
-    names: set[str] = set()
+    found: dict[str, exp.CTE] = {}
     child: exp.Expr = node
     parent = node.parent
     while parent is not None:
@@ -201,14 +232,15 @@ def _visible_cte_names(node: exp.Expression) -> set[str]:
             for cte in parent.expressions:
                 if cte is child:
                     break
-                names.add(str(cte.alias).lower())
+                found.setdefault(str(cte.alias).lower(), cte)
         else:
             with_ = parent.args.get("with_")
             # `node` sits in the query body, not inside the WITH clause itself.
             if isinstance(with_, exp.With) and with_ is not child:
-                names.update(str(cte.alias).lower() for cte in with_.expressions)
+                for cte in with_.expressions:
+                    found.setdefault(str(cte.alias).lower(), cte)
         child, parent = parent, parent.parent
-    return names
+    return found
 
 
 def _is_own_order_by_alias(column: exp.Column, name: str) -> bool:

@@ -186,3 +186,51 @@ def test_select_alias_is_usable_in_order_by(ctx: DatabaseContext) -> None:
 
 def test_count_star_is_allowed(ctx: DatabaseContext) -> None:
     validate_sql("SELECT count(*) AS n FROM customers", ctx)
+
+
+SCOPE_REGRESSIONS = [
+    # CTE output name leaking to a query that does not read the CTE
+    ("WITH x AS (SELECT 1 AS password) SELECT password FROM customers", "password"),
+    ("WITH c AS (SELECT 1 AS password) SELECT c.password FROM customers c", "c.password"),
+    ("WITH c AS (SELECT 1 AS c) SELECT c FROM customers c", "'c'"),
+    ("WITH c AS (SELECT 1 AS password) SELECT row_to_json(c) FROM customers c", "function"),
+    ("WITH c AS (SELECT 1 AS c) SELECT cast(c AS text) FROM customers c", "'c'"),
+    # derived-table output name leaking into a subquery that does not read it
+    (
+        "SELECT x.id FROM customers x WHERE x.id IN (SELECT 1 AS password FROM invoices) "
+        "AND password = 1",
+        "password",
+    ),
+    # inner alias shadowing an outer one: the outer `i` is customers, which has no amount
+    ("SELECT i.amount FROM customers i WHERE EXISTS (SELECT 1 FROM invoices i)", "i.amount"),
+    # a derived table does not see the outer query's relations
+    ("SELECT d.id FROM invoices i, (SELECT amount FROM customers) d", "d.id"),
+    ("SELECT d.id FROM invoices i, (SELECT i.amount AS id FROM customers) d", "unknown"),
+]
+
+
+@pytest.mark.parametrize(("sql", "reason"), SCOPE_REGRESSIONS)
+def test_columns_resolve_per_scope(sql: str, reason: str | None, ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected) as exc:
+        validate_sql(sql, ctx)
+    if reason is not None:
+        assert reason in str(exc.value)
+
+
+SCOPED_VALID = [
+    "WITH t AS (SELECT customer_id, amount AS total FROM invoices) SELECT total FROM t",
+    "WITH t AS (SELECT amount AS total FROM invoices) SELECT t.total FROM t",
+    "SELECT d.total FROM (SELECT amount AS total FROM invoices) d",
+    "SELECT n FROM (SELECT name AS n FROM customers) AS d",
+    "SELECT i.amount FROM invoices i WHERE EXISTS (SELECT 1 FROM customers i WHERE i.id > 0)",
+    "SELECT c.name FROM customers c "
+    "WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)",
+    "SELECT c.name, t.total FROM customers c JOIN "
+    "(SELECT customer_id, sum(amount) AS total FROM invoices GROUP BY customer_id) t "
+    "ON t.customer_id = c.id",
+]
+
+
+@pytest.mark.parametrize("sql", SCOPED_VALID)
+def test_derived_names_are_usable_from_their_own_from(sql: str, ctx: DatabaseContext) -> None:
+    assert "LIMIT" in validate_sql(sql, ctx)

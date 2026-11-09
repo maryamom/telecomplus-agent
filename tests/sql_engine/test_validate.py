@@ -87,7 +87,7 @@ MALICIOUS = [
 ]
 
 VALID = [
-    "SELECT * FROM invoices",
+    "SELECT id, amount, customer_id, issued_on FROM invoices",
     "SELECT id, amount FROM invoices WHERE customer_id = 7 ORDER BY issued_on DESC LIMIT 5",
     "SELECT count(*) FROM invoices",
     "SELECT sum(amount) AS total FROM invoices WHERE issued_on >= DATE '2024-01-01'",
@@ -96,7 +96,7 @@ VALID = [
     "WITH t AS (SELECT customer_id, sum(amount) AS total FROM invoices GROUP BY customer_id) "
     "SELECT customer_id, total FROM t ORDER BY total DESC",
     "SELECT date_trunc('month', issued_on) AS m, sum(amount) FROM invoices GROUP BY 1",
-    "SELECT i.* FROM invoices AS i",
+    "SELECT i.id, i.amount FROM invoices AS i",
     "SELECT coalesce(max(amount), 0) AS biggest FROM invoices",
     "SELECT s.total FROM (SELECT sum(amount) AS total FROM invoices) s",
     "SELECT name FROM customers ORDER BY name LIMIT 3;",
@@ -149,6 +149,25 @@ REGRESSIONS = [
     # qualified column whose qualifier is a local name
     "SELECT s.password FROM (SELECT 1 AS x) s, customers c",
     "SELECT t.token FROM (SELECT id FROM customers) t",
+    # CTE hiding a non-catalog table behind its own name (reviewer forms)
+    "WITH pg_user AS (SELECT * FROM pg_user) SELECT * FROM pg_user",
+    "SELECT a.usename FROM (WITH pg_user AS (SELECT 1 AS usename FROM customers) "
+    "SELECT usename FROM pg_user) a, (SELECT usename FROM pg_user) b",
+    "SELECT * FROM (WITH action_requests AS (SELECT 1 AS id) SELECT id FROM action_requests) a, "
+    "(SELECT id FROM action_requests) b",
+    "WITH a AS (SELECT id FROM b), b AS (SELECT id FROM customers) SELECT id FROM a",
+    "WITH RECURSIVE r AS (SELECT id FROM customers UNION ALL SELECT id FROM r) SELECT id FROM r",
+    # star forms
+    "SELECT * FROM customers",
+    "SELECT c.* FROM customers c",
+    "SELECT id, * FROM customers",
+    "SELECT * FROM (SELECT id FROM customers) s",
+    # alias masking a forbidden column outside a bare ORDER BY item
+    "SELECT 1 AS password FROM customers ORDER BY password || 'x'",
+    "SELECT 1 AS password FROM customers GROUP BY password",
+    "SELECT 1 AS password FROM customers GROUP BY id HAVING password > 0",
+    "SELECT 1 AS password FROM customers WHERE password = 1",
+    "SELECT id FROM customers WHERE id IN (SELECT 1 AS password FROM invoices) ORDER BY password",
     # FETCH FIRST bypasses max_rows
     "SELECT * FROM invoices FETCH FIRST 100000000 ROWS ONLY",
 ]
@@ -163,3 +182,7 @@ def test_review_regressions_are_rejected(sql: str, ctx: DatabaseContext) -> None
 def test_select_alias_is_usable_in_order_by(ctx: DatabaseContext) -> None:
     out = validate_sql("SELECT amount * 2 AS twice FROM invoices ORDER BY twice", ctx)
     assert "LIMIT 50" in out
+
+
+def test_count_star_is_allowed(ctx: DatabaseContext) -> None:
+    validate_sql("SELECT count(*) AS n FROM customers", ctx)

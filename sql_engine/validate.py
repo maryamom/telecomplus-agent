@@ -118,6 +118,8 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
     allowed = {t.lower() for t in context.policy.allowed_tables}
     catalog_tables = {t.name.lower() for t in context.tables} | allowed
     cte_names = {str(cte.alias).lower() for cte in tree.find_all(exp.CTE)}
+    if any(w.args.get("recursive") for w in tree.find_all(exp.With)):
+        raise SqlRejected("WITH RECURSIVE is not allowed")
     shadowing = cte_names & catalog_tables
     if shadowing:
         raise SqlRejected(f"CTE name {sorted(shadowing)[0]!r} shadows a table")
@@ -130,7 +132,7 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
         if table.args.get("db") or table.args.get("catalog"):
             raise SqlRejected(f"schema-qualified table {table.sql(DIALECT)!r} is not allowed")
         name = table.name.lower()
-        if name in cte_names:
+        if name in _visible_cte_names(table):
             continue
         if name not in allowed:
             raise SqlRejected(f"table {table.name!r} is not allowed")
@@ -148,22 +150,21 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
     # on their own, so these names are safe to reference from the outer query.
     derived: dict[str, set[str]] = {}
     for cte in tree.find_all(exp.CTE):
-        derived.setdefault(str(cte.alias).lower(), set()).update(
-            _output_names(cte.this, known_columns)
-        )
+        derived.setdefault(str(cte.alias).lower(), set()).update(_output_names(cte.this))
     for sub in tree.find_all(exp.Subquery):
         if sub.alias:
-            derived.setdefault(sub.alias.lower(), set()).update(
-                _output_names(sub.this, known_columns)
-            )
+            derived.setdefault(sub.alias.lower(), set()).update(_output_names(sub.this))
     for table_alias in tree.find_all(exp.TableAlias):
         if table_alias.columns:
             derived.setdefault(str(table_alias.name).lower(), set()).update(
                 c.name.lower() for c in table_alias.columns
             )
     derived_columns: set[str] = set().union(*derived.values()) if derived else set()
-    # Select aliases only count where SQL allows them: ORDER BY, GROUP BY and HAVING.
-    select_aliases = {str(a.alias).lower() for a in tree.find_all(exp.Alias)}
+
+    # Stars would expose columns the allowlist never saw. Only COUNT(*) is fine.
+    for star in tree.find_all(exp.Star):
+        if not isinstance(star.parent, exp.Count):
+            raise SqlRejected("SELECT * and t.* are not allowed, list the columns")
 
     for column in tree.find_all(exp.Column):
         if column.args.get("db") or column.args.get("catalog"):
@@ -171,29 +172,57 @@ def _check_tables_and_columns(tree: exp.Select, context: DatabaseContext) -> Non
         qualifier = column.table.lower()
         if qualifier and qualifier not in alias_to_table and qualifier not in derived:
             raise SqlRejected(f"unknown table or alias {column.table!r}")
-        if isinstance(column.this, exp.Star):
-            continue
         name = column.name.lower()
         if qualifier:
             in_base = qualifier in alias_to_table and name in columns_of[alias_to_table[qualifier]]
             if not in_base and name not in derived.get(qualifier, set()):
                 raise SqlRejected(f"column {qualifier}.{name} is not allowed")
         elif name not in known_columns and name not in derived_columns:
-            in_alias_clause = column.find_ancestor(exp.Order, exp.Group, exp.Having) is not None
-            if not (in_alias_clause and name in select_aliases):
+            if not _is_own_order_by_alias(column, name):
                 raise SqlRejected(f"column {name!r} is not allowed")
 
 
-def _output_names(query: exp.Expression | None, known_columns: set[str]) -> set[str]:
+def _output_names(query: exp.Expression | None) -> set[str]:
+    return {item.alias_or_name.lower() for item in getattr(query, "selects", [])}
+
+
+def _visible_cte_names(node: exp.Expression) -> set[str]:
+    """CTE names a table reference can see: those of enclosing WITH clauses.
+
+    Inside a CTE body only the CTEs defined before it are visible (non-recursive WITH),
+    so `WITH t AS (SELECT * FROM t)` reads the real table `t`, which the allowlist then checks.
+    """
     names: set[str] = set()
-    for item in getattr(query, "selects", []):
-        if isinstance(item, exp.Star) or (
-            isinstance(item, exp.Column) and isinstance(item.this, exp.Star)
-        ):
-            names |= known_columns
+    child: exp.Expr = node
+    parent = node.parent
+    while parent is not None:
+        if isinstance(parent, exp.With):
+            # `node` sits inside one CTE body: only earlier siblings are visible.
+            for cte in parent.expressions:
+                if cte is child:
+                    break
+                names.add(str(cte.alias).lower())
         else:
-            names.add(item.alias_or_name.lower())
+            with_ = parent.args.get("with_")
+            # `node` sits in the query body, not inside the WITH clause itself.
+            if isinstance(with_, exp.With) and with_ is not child:
+                names.update(str(cte.alias).lower() for cte in with_.expressions)
+        child, parent = parent, parent.parent
     return names
+
+
+def _is_own_order_by_alias(column: exp.Column, name: str) -> bool:
+    """True when `column` is a bare ORDER BY item naming an alias of its own SELECT."""
+    ordered = column.parent
+    if not isinstance(ordered, exp.Ordered):
+        return False
+    order = ordered.parent
+    if not isinstance(order, exp.Order) or not isinstance(order.parent, exp.Query):
+        return False
+    return any(
+        isinstance(item, exp.Alias) and str(item.alias).lower() == name
+        for item in order.parent.selects
+    )
 
 
 def _apply_limit(tree: exp.Select, max_rows: int) -> None:

@@ -173,8 +173,9 @@ REVIEW_PROMPT = (
     "You check a test item for a telecom customer-support assistant.\n"
     "Below are the cited FAQ pages, a customer question and the expected answer.\n"
     "Say `supported: true` only if the pages state everything the expected answer claims about "
-    "the FAQ (the answer may also quote the customer's own account data, which you cannot "
-    "check: ignore that part). Say false if a claim is missing or contradicted, or if the pages "
+    "the FAQ. Statements about the customer's own account (plan, amounts, dates, tickets) come "
+    "from a database you cannot see: never judge them and never fail an item because of them. "
+    "Say false if a claim is missing or contradicted, or if the pages "
     "do not answer the question. Give a one-sentence reason.\n\n"
     "FAQ pages:\n{passages}\n\nQuestion: {question}\nExpected answer: {answer}"
 )

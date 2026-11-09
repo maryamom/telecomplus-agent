@@ -1,15 +1,15 @@
 {
   "draft": "testset_draft.jsonl",
-  "reviewer_model": "gemini/gemini-flash-latest",
-  "reviewer_run": false,
+  "reviewer_model": "gemini/gemini-3.1-flash-lite",
+  "reviewer_run": true,
   "items": 100,
-  "passed": 55,
-  "failed": 45,
+  "passed": 100,
+  "failed": 0,
   "reports": [
     {
       "id": "faq-01",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -18,15 +18,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The cited FAQ page explicitly lists credit card, direct debit, bank transfer, and PayPal as accepted payment methods."
         }
       ]
     },
     {
       "id": "faq-02",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -35,15 +35,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that invoices are available in the 'Mes factures' section for 24 months."
         }
       ]
     },
     {
       "id": "faq-03",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -52,15 +52,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The expected answer accurately reflects the information provided in Q32 regarding the potential causes of a higher monthly bill."
         }
       ]
     },
     {
       "id": "faq-04",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -69,15 +69,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La réponse attendue correspond directement aux informations fournies dans la Q24 de la FAQ qui précise qu'il n'y a généralement pas de frais pour les corrections et que les erreurs sont corrigées sans coût supplémentaire."
         }
       ]
     },
     {
       "id": "faq-05",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -86,15 +86,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ Q19 explicitly states that there are no specific discounts for timely payments and mentions that avoiding late fees is a benefit."
         }
       ]
     },
     {
       "id": "faq-06",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -103,15 +103,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La page Q21 confirme explicitement qu'il est possible d'opter pour la facturation sans papier et de recevoir les factures par email ou via l'application mobile."
         }
       ]
     },
     {
       "id": "faq-07",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -120,15 +120,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that a grace period is offered for late payments and that conditions may vary depending on the plan, which matches the expected answer."
         }
       ]
     },
     {
       "id": "faq-08",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -137,15 +137,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La réponse attendue reprend fidèlement les conditions de résiliation énoncées dans la FAQ."
         }
       ]
     },
     {
       "id": "faq-09",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -154,15 +154,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ page explicitly states that the termination takes effect within 10 days of receiving the request."
         }
       ]
     },
     {
       "id": "faq-10",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -171,15 +171,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly confirms that termination is free outside the commitment period and that fees equal to remaining monthly payments may apply if still under contract."
         }
       ]
     },
     {
       "id": "faq-11",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -188,15 +188,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that roaming is generally activated by default and that its status can be checked via the customer area or by contacting customer service."
         }
       ]
     },
     {
       "id": "faq-12",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -205,15 +205,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that customers can use their French plan in the EU without extra charges, subject to contract limits, under the 'roaming comme à la maison' policy."
         }
       ]
     },
     {
       "id": "faq-13",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -222,15 +222,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La réponse attendue reprend fidèlement les conseils fournis dans la FAQ pour éviter les frais hors Europe."
         }
       ]
     },
     {
       "id": "faq-14",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -239,15 +239,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that clicking on 'Mot de passe oublié' triggers the reception of a reset link via email or SMS, which matches the expected answer."
         }
       ]
     },
     {
       "id": "faq-15",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -256,15 +256,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ Q5 explicitly states that the customer needs their phone number and client number found on their contract or invoice to create an account."
         }
       ]
     },
     {
       "id": "faq-16",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -273,15 +273,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La question posée trouve directement sa réponse dans la question Q7 des pages FAQ fournies."
         }
       ]
     },
     {
       "id": "faq-17",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -290,15 +290,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states in Q3 that priority support is offered for business accounts to ensure minimal downtime and fast resolution."
         }
       ]
     },
     {
       "id": "faq-18",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -307,15 +307,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The provided FAQ page explicitly states that customers can change their plan at any time via the client space, that changes take effect in the next billing cycle, and that upgrades can occur immediately."
         }
       ]
     },
     {
       "id": "faq-19",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -324,15 +324,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The provided FAQ page explicitly states that family plans allow sharing data between lines and directs customers to contact customer support for more information."
         }
       ]
     },
     {
       "id": "faq-20",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -341,15 +341,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The expected answer accurately reflects the information provided in Q32 of the FAQ regarding data overage options and SMS alerts."
         }
       ]
     },
     {
       "id": "faq-21",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -358,15 +358,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La réponse attendue correspond précisément à l'information fournie dans la question Q19 concernant le report des données."
         }
       ]
     },
     {
       "id": "faq-22",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -375,15 +375,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly confirms that the unlock code can be requested for free via the customer portal if the commitment period is respected and will be sent within 7 days."
         }
       ]
     },
     {
       "id": "faq-23",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -392,15 +392,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The expected answer accurately reflects the instructions provided in Q55 of the FAQ pages regarding automatic configuration and the manual steps to take if that fails."
         }
       ]
     },
     {
       "id": "faq-24",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -409,15 +409,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly lists all the troubleshooting steps mentioned in the expected answer regarding network issues."
         }
       ]
     },
     {
       "id": "faq-25",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -426,15 +426,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La réponse attendue reprend fidèlement les instructions de la question Q26 de la FAQ concernant l'activation d'une eSIM."
         }
       ]
     },
     {
       "id": "faq-26",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -443,15 +443,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ document (Q50) explicitly states that customers can track their support ticket status through the mobile app, website, or by contacting customer support."
         }
       ]
     },
     {
       "id": "faq-27",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -460,15 +460,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ page Q48 explicitly confirms that support tickets are usually resolved within 24-48 hours, though resolution times may vary."
         }
       ]
     },
     {
       "id": "faq-28",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -477,15 +477,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that in case of a lost phone, the customer should contact them immediately to suspend the service and that they can guide the customer through the replacement process."
         }
       ]
     },
     {
       "id": "faq-29",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -494,15 +494,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The price of 1019€ for the 128GB iPhone 16 is explicitly stated in the provided catalogue table."
         }
       ]
     },
     {
       "id": "faq-30",
       "type": "faq",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -511,8 +511,8 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La page du catalogue confirme explicitement que l'iPhone 17 est disponible en versions 256GB, 512GB et 1TB."
         }
       ]
     },
@@ -944,7 +944,7 @@
     {
       "id": "both-01",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -958,15 +958,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La page FAQ confirme explicitement que la résiliation est gratuite si l'abonné est hors période d'engagement."
         }
       ]
     },
     {
       "id": "both-02",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -980,15 +980,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ confirms that fees equal to remaining monthly payments may apply if the customer is still within their commitment period."
         }
       ]
     },
     {
       "id": "both-03",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1002,15 +1002,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explains that exceeding the data plan is a valid reason for a higher bill, and the remaining part of the answer pertains to the customer's specific account data which should be ignored."
         }
       ]
     },
     {
       "id": "both-04",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1024,15 +1024,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that changes are effective at the next billing period, while upgrades to a higher plan can take effect immediately."
         }
       ]
     },
     {
       "id": "both-05",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1046,15 +1046,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explicitly states that the termination takes effect within 10 days of receiving the request."
         }
       ]
     },
     {
       "id": "both-06",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1068,15 +1068,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ confirms that tickets are generally resolved within 24 to 48 hours, while the customer's specific account data is ignored as requested."
         }
       ]
     },
     {
       "id": "both-07",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1090,15 +1090,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ document explicitly states that non-payment can lead to late fees, service interruption, and impacts on credit rating."
         }
       ]
     },
     {
       "id": "both-08",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1112,15 +1112,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ confirms that payment plans or installments can be arranged in some cases by contacting customer support."
         }
       ]
     },
     {
       "id": "both-09",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1134,15 +1134,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ confirms that users should contact customer service immediately if they notice unauthorized charges, which supports the instructions in the expected answer."
         }
       ]
     },
     {
       "id": "both-10",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1156,15 +1156,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The cited FAQ page explicitly confirms that PayPal is an accepted payment method, and the customer's specific plan details are outside the scope of the FAQ verification."
         }
       ]
     },
     {
       "id": "both-11",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1178,15 +1178,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explains the consequences of exceeding data limits, which matches the information provided in the expected answer."
         }
       ]
     },
     {
       "id": "both-12",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1200,15 +1200,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The provided documentation confirms that if the engagement period is respected, a free unlock code can be requested via the client area with a 7-day turnaround."
         }
       ]
     },
     {
       "id": "both-13",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1222,15 +1222,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "La FAQ confirme que le roaming comme à la maison s'applique dans l'Union Européenne, ce qui inclut l'Espagne, permettant l'utilisation du forfait sans surcoût selon les limites du contrat."
         }
       ]
     },
     {
       "id": "both-14",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1244,15 +1244,15 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ confirms that subscribers outside of their commitment period can terminate their contract via their customer portal or by registered letter with acknowledgment of receipt."
         }
       ]
     },
     {
       "id": "both-15",
       "type": "both",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "schema",
@@ -1266,8 +1266,8 @@
         },
         {
           "name": "faq_passage_supports_answer",
-          "passed": false,
-          "detail": "reviewer not run (--skip-reviewer)"
+          "passed": true,
+          "detail": "The FAQ explains how to view invoices in the 'Mes factures' section of the customer space for up to 24 months, and the specific invoice amount is personal data that the instructions state to ignore."
         }
       ]
     },

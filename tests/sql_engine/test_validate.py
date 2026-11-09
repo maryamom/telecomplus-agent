@@ -137,3 +137,29 @@ def test_names_are_case_insensitive(ctx: DatabaseContext) -> None:
 def test_rejection_message_names_the_problem(ctx: DatabaseContext) -> None:
     with pytest.raises(SqlRejected, match="secrets"):
         validate_sql("SELECT * FROM secrets", ctx)
+
+
+REGRESSIONS = [
+    # CTE named like a real table (self-reference and sibling scope)
+    "WITH secrets AS (SELECT * FROM secrets) SELECT * FROM secrets",
+    "SELECT * FROM (WITH secrets AS (SELECT 1 AS token) SELECT * FROM secrets) a, "
+    "(SELECT token FROM secrets) b",
+    # select alias masking a forbidden column
+    "SELECT password, 1 AS password FROM customers",
+    # qualified column whose qualifier is a local name
+    "SELECT s.password FROM (SELECT 1 AS x) s, customers c",
+    "SELECT t.token FROM (SELECT id FROM customers) t",
+    # FETCH FIRST bypasses max_rows
+    "SELECT * FROM invoices FETCH FIRST 100000000 ROWS ONLY",
+]
+
+
+@pytest.mark.parametrize("sql", REGRESSIONS)
+def test_review_regressions_are_rejected(sql: str, ctx: DatabaseContext) -> None:
+    with pytest.raises(SqlRejected):
+        validate_sql(sql, ctx)
+
+
+def test_select_alias_is_usable_in_order_by(ctx: DatabaseContext) -> None:
+    out = validate_sql("SELECT amount * 2 AS twice FROM invoices ORDER BY twice", ctx)
+    assert "LIMIT 50" in out

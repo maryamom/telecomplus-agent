@@ -1,0 +1,642 @@
+name: chinook
+description: 'Chinook: a digital music store. Artists have albums, albums have tracks,
+  customers buy tracks through invoices (one invoice line per track bought). Public
+  sample data.'
+tables:
+- name: album
+  description: Albums. One album belongs to one artist.
+  columns:
+  - name: album_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: title
+    type: CHARACTER VARYING
+    description: Album title.
+    sample_values:
+    - '[1997] Black Light Syndrome'
+    - Ace Of Spades
+    - Achtung Baby
+    - A Copland Celebration, Vol. I
+    pii: false
+  - name: artist_id
+    type: INTEGER
+    description: Artist of the album (artist.artist_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+- name: artist
+  description: Music artists and bands.
+  columns:
+  - name: artist_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: name
+    type: CHARACTER VARYING
+    description: Artist or band name.
+    sample_values:
+    - Aaron Copland & London Symphony Orchestra
+    - Aaron Goldberg
+    - Academy of St. Martin in the Fields & Sir Neville Marriner
+    pii: false
+- name: customer
+  description: Store customers, with their country and their support representative.
+  columns:
+  - name: customer_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: first_name
+    type: CHARACTER VARYING
+    description: First name.
+    sample_values: []
+    pii: true
+  - name: last_name
+    type: CHARACTER VARYING
+    description: Last name.
+    sample_values: []
+    pii: true
+  - name: company
+    type: CHARACTER VARYING
+    description: Company the customer works for, if any.
+    sample_values:
+    - Apple Inc.
+    - Banco do Brasil S.A.
+    - Embraer - Empresa Brasileira de Aeronáutica S.A.
+    - Google Inc.
+    - JetBrains s.r.o.
+    pii: false
+  - name: address
+    type: CHARACTER VARYING
+    description: Street address.
+    sample_values: []
+    pii: true
+  - name: city
+    type: CHARACTER VARYING
+    description: City.
+    sample_values:
+    - Amsterdam
+    - Bangalore
+    - Berlin
+    - Bordeaux
+    - Boston
+    pii: false
+  - name: state
+    type: CHARACTER VARYING
+    description: State or province, if any.
+    sample_values:
+    - AB
+    - AZ
+    - BC
+    - CA
+    - DF
+    pii: false
+  - name: country
+    type: CHARACTER VARYING
+    description: Country of the customer.
+    sample_values:
+    - Argentina
+    - Australia
+    - Austria
+    - Belgium
+    - Brazil
+    pii: false
+  - name: postal_code
+    type: CHARACTER VARYING
+    description: Postal code.
+    sample_values:
+    - 00192
+    - 00-358
+    - '00530'
+    - 01007-010
+    - 01310-200
+    pii: false
+  - name: phone
+    type: CHARACTER VARYING
+    description: Phone number.
+    sample_values: []
+    pii: true
+  - name: fax
+    type: CHARACTER VARYING
+    description: Fax number.
+    sample_values:
+    - +1 (212) 221-4679
+    - +1 (408) 996-1011
+    - +1 (425) 882-8081
+    - +1 (604) 688-8756
+    - +1 (650) 253-0000
+    pii: false
+  - name: email
+    type: CHARACTER VARYING
+    description: Email address.
+    sample_values: []
+    pii: true
+  - name: support_rep_id
+    type: INTEGER
+    description: Employee who supports this customer (employee.employee_id).
+    sample_values:
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+- name: employee
+  description: Store employees. `reports_to` points to the manager (self reference).
+  columns:
+  - name: employee_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: last_name
+    type: CHARACTER VARYING
+    description: Last name.
+    sample_values: []
+    pii: true
+  - name: first_name
+    type: CHARACTER VARYING
+    description: First name.
+    sample_values: []
+    pii: true
+  - name: title
+    type: CHARACTER VARYING
+    description: Job title, for example Sales Support Agent.
+    sample_values:
+    - General Manager
+    - IT Manager
+    - IT Staff
+    - Sales Manager
+    - Sales Support Agent
+    pii: false
+  - name: reports_to
+    type: INTEGER
+    description: Manager of this employee (employee.employee_id), null for the top.
+    sample_values:
+    - '1'
+    - '2'
+    - '6'
+    pii: false
+  - name: birth_date
+    type: TIMESTAMP WITHOUT TIME ZONE
+    description: Date of birth.
+    sample_values: []
+    pii: true
+  - name: hire_date
+    type: TIMESTAMP WITHOUT TIME ZONE
+    description: Date of hire.
+    sample_values: []
+    pii: false
+  - name: address
+    type: CHARACTER VARYING
+    description: Street address.
+    sample_values: []
+    pii: true
+  - name: city
+    type: CHARACTER VARYING
+    description: City.
+    sample_values:
+    - Calgary
+    - Edmonton
+    - Lethbridge
+    pii: false
+  - name: state
+    type: CHARACTER VARYING
+    description: State or province.
+    sample_values:
+    - AB
+    pii: false
+  - name: country
+    type: CHARACTER VARYING
+    description: Country.
+    sample_values:
+    - Canada
+    pii: false
+  - name: postal_code
+    type: CHARACTER VARYING
+    description: Postal code.
+    sample_values:
+    - T1H 1Y8
+    - T1K 5N8
+    - T2P 2T3
+    - T2P 5G3
+    - T2P 5M5
+    pii: false
+  - name: phone
+    type: CHARACTER VARYING
+    description: Phone number.
+    sample_values: []
+    pii: true
+  - name: fax
+    type: CHARACTER VARYING
+    description: Fax number.
+    sample_values:
+    - +1 (403) 246-9899
+    - +1 (403) 262-3322
+    - +1 (403) 262-6712
+    - +1 (403) 263-4289
+    - +1 (403) 456-8485
+    pii: false
+  - name: email
+    type: CHARACTER VARYING
+    description: Email address.
+    sample_values: []
+    pii: true
+- name: genre
+  description: Music genres (Rock, Jazz, Latin...).
+  columns:
+  - name: genre_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: name
+    type: CHARACTER VARYING
+    description: Genre name.
+    sample_values:
+    - Alternative
+    - Alternative & Punk
+    - Blues
+    - Bossa Nova
+    - Classical
+    pii: false
+- name: invoice
+  description: 'One purchase by a customer: date, billing address and total amount.'
+  columns:
+  - name: invoice_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: customer_id
+    type: INTEGER
+    description: Customer who was invoiced (customer.customer_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: invoice_date
+    type: TIMESTAMP WITHOUT TIME ZONE
+    description: Date and time of the purchase.
+    sample_values: []
+    pii: false
+  - name: billing_address
+    type: CHARACTER VARYING
+    description: Billing street address.
+    sample_values: []
+    pii: true
+  - name: billing_city
+    type: CHARACTER VARYING
+    description: Billing city.
+    sample_values:
+    - Amsterdam
+    - Bangalore
+    - Berlin
+    - Bordeaux
+    - Boston
+    pii: false
+  - name: billing_state
+    type: CHARACTER VARYING
+    description: Billing state or province.
+    sample_values:
+    - AB
+    - AZ
+    - BC
+    - CA
+    - DF
+    pii: false
+  - name: billing_country
+    type: CHARACTER VARYING
+    description: Billing country. Use it for sales by country.
+    sample_values:
+    - Argentina
+    - Australia
+    - Austria
+    - Belgium
+    - Brazil
+    pii: false
+  - name: billing_postal_code
+    type: CHARACTER VARYING
+    description: Billing postal code.
+    sample_values:
+    - 00192
+    - 00-358
+    - '00530'
+    - 01007-010
+    - 01310-200
+    pii: false
+  - name: total
+    type: NUMERIC(10,2)
+    description: 'Invoice amount in dollars: the sum of unit_price * quantity of its
+      lines.'
+    sample_values: []
+    pii: false
+- name: invoice_line
+  description: 'One line of an invoice: a track, its unit price and the quantity bought.'
+  columns:
+  - name: invoice_line_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: invoice_id
+    type: INTEGER
+    description: Invoice of the line (invoice.invoice_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: track_id
+    type: INTEGER
+    description: Track bought (track.track_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: unit_price
+    type: NUMERIC(10,2)
+    description: Price of one unit at the time of purchase, in dollars.
+    sample_values: []
+    pii: false
+  - name: quantity
+    type: INTEGER
+    description: Number of units bought.
+    sample_values:
+    - '1'
+    pii: false
+- name: media_type
+  description: File formats a track is sold in (MPEG audio, AAC, video...).
+  columns:
+  - name: media_type_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: name
+    type: CHARACTER VARYING
+    description: Format name.
+    sample_values:
+    - AAC audio file
+    - MPEG audio file
+    - Protected AAC audio file
+    - Protected MPEG-4 video file
+    - Purchased AAC audio file
+    pii: false
+- name: playlist
+  description: Named playlists.
+  columns:
+  - name: playlist_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: name
+    type: CHARACTER VARYING
+    description: Playlist name.
+    sample_values:
+    - 90’s Music
+    - Audiobooks
+    - Brazilian Music
+    - Classical
+    - Classical 101 - Deep Cuts
+    pii: false
+- name: playlist_track
+  description: 'Link table: which tracks are in which playlist.'
+  columns:
+  - name: playlist_id
+    type: INTEGER
+    description: Playlist (playlist.playlist_id).
+    sample_values:
+    - '1'
+    - '3'
+    - '5'
+    - '8'
+    - '9'
+    pii: false
+  - name: track_id
+    type: INTEGER
+    description: Track in the playlist (track.track_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+- name: track
+  description: Tracks sold by the store, with album, genre, media type, length and
+    price.
+  columns:
+  - name: track_id
+    type: INTEGER
+    description: Primary key.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: name
+    type: CHARACTER VARYING
+    description: Track title.
+    sample_values:
+    - '"?"'
+    - 01 - Prowler
+    - 02 - Sanctuary
+    - 03 - Remember Tomorrow
+    - 04 - Running Free
+    pii: false
+  - name: album_id
+    type: INTEGER
+    description: Album of the track (album.album_id), null for singles.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: media_type_id
+    type: INTEGER
+    description: File format (media_type.media_type_id).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: genre_id
+    type: INTEGER
+    description: Genre (genre.genre_id), may be null.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: composer
+    type: CHARACTER VARYING
+    description: Composer names, free text, may be null.
+    sample_values:
+    - Aaron Copland
+    - Aaron Goldberg
+    - A.Bouchard/J.Bouchard/S.Pearlman
+    - AC/DC
+    - Ace Frehley
+    pii: false
+  - name: milliseconds
+    type: INTEGER
+    description: Track length in milliseconds.
+    sample_values:
+    - '1071'
+    - '4884'
+    - '6373'
+    - '6635'
+    - '7941'
+    pii: false
+  - name: bytes
+    type: INTEGER
+    description: File size in bytes.
+    sample_values:
+    - '38747'
+    - '161266'
+    - '211997'
+    - '224313'
+    - '319888'
+    pii: false
+  - name: unit_price
+    type: NUMERIC(10,2)
+    description: Catalogue price of the track in dollars.
+    sample_values: []
+    pii: false
+glossary:
+- term: revenue
+  definition: 'Money earned from sales: the sum of invoice.total, or of unit_price
+    * quantity.'
+- term: sales
+  definition: 'Same as revenue unless the question says units: then sum invoice_line.quantity.'
+- term: best-selling
+  definition: Ranked by units sold (sum of invoice_line.quantity) unless revenue is
+    asked.
+- term: track
+  definition: One song or video file, a row of `track`. Tracks are what customers
+    buy.
+- term: catalogue
+  definition: All rows of `track` (or album, artist) regardless of whether they were
+    sold.
+- term: track length
+  definition: track.milliseconds. One minute is 60000 milliseconds.
+- term: support rep
+  definition: The employee in customer.support_rep_id who looks after a customer.
+- term: manager
+  definition: The employee in employee.reports_to; an employee reports to their manager.
+- term: country of sale
+  definition: invoice.billing_country, not customer.country, when asked about sales.
+- term: year of sale
+  definition: 'The year of invoice.invoice_date: EXTRACT(YEAR FROM invoice.invoice_date).'
+- term: media type
+  definition: The file format of a track (table media_type), for example AAC or MPEG.
+- term: average order
+  definition: The average of invoice.total over a set of invoices.
+examples:
+- question: How many artists are in the catalogue?
+  sql: SELECT count(*) FROM artist
+- question: How many customers are there in each country?
+  sql: SELECT country, count(*) AS customers FROM customer GROUP BY country ORDER
+    BY customers DESC
+- question: What is the most expensive invoice and its date?
+  sql: SELECT invoice_id, invoice_date, total FROM invoice ORDER BY total DESC LIMIT
+    1
+- question: List the albums of the artist Queen.
+  sql: SELECT al.title FROM album al JOIN artist ar ON ar.artist_id = al.artist_id
+    WHERE ar.name = 'Queen' ORDER BY al.title
+- question: How many tracks does each genre have?
+  sql: SELECT g.name, count(*) AS tracks FROM track t JOIN genre g ON g.genre_id =
+    t.genre_id GROUP BY g.name ORDER BY tracks DESC
+- question: What was the total revenue in 2022?
+  sql: SELECT sum(total) FROM invoice WHERE EXTRACT(YEAR FROM invoice_date) = 2022
+- question: Which 3 tracks are the longest, with their length in minutes?
+  sql: SELECT name, round(milliseconds / 60000.0, 2) AS minutes FROM track ORDER BY
+    milliseconds DESC LIMIT 3
+- question: How many tracks are in the playlist 'Music'?
+  sql: SELECT count(*) FROM playlist_track pt JOIN playlist p ON p.playlist_id = pt.playlist_id
+    WHERE p.name = 'Music'
+policy:
+  allowed_tables:
+  - album
+  - artist
+  - customer
+  - employee
+  - genre
+  - invoice
+  - invoice_line
+  - media_type
+  - playlist
+  - playlist_track
+  - track
+  row_filter: {}
+  read_only: true
+  max_rows: 100

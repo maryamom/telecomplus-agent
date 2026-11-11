@@ -1,0 +1,504 @@
+name: telecomplus
+description: 'Base client d''un opérateur télécom fictif (TelecomPlus) : clients,
+  abonnements, forfaits, consommation mensuelle, factures et tickets de support.'
+tables:
+- name: abonnements
+  description: Abonnements d'un client à un forfait, avec dates et statut. Le prix
+    et la data sont recopiés du forfait à la souscription.
+  columns:
+  - name: abonnement_id
+    type: INTEGER
+    description: Identifiant de l'abonnement.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: client_id
+    type: INTEGER
+    description: Client titulaire (clé étrangère vers clients).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: forfait_id
+    type: INTEGER
+    description: Forfait souscrit (clé étrangère vers forfaits).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: nom_forfait
+    type: TEXT
+    description: Nom du forfait recopié à la souscription.
+    sample_values: []
+    pii: false
+  - name: data_mensuel_gb
+    type: INTEGER
+    description: Data mensuelle en Go recopiée à la souscription.
+    sample_values:
+    - '5'
+    - '20'
+    - '50'
+    - '100'
+    - '200'
+    pii: false
+  - name: prix_mensuel
+    type: NUMERIC(10,2)
+    description: Prix mensuel en euros recopié à la souscription.
+    sample_values: []
+    pii: false
+  - name: date_debut
+    type: DATE
+    description: Date de début de l'abonnement.
+    sample_values:
+    - '2022-11-16'
+    - '2022-12-05'
+    - '2023-04-25'
+    - '2023-11-26'
+    - '2023-11-28'
+    pii: false
+  - name: date_fin
+    type: DATE
+    description: Date de fin de l'abonnement.
+    sample_values:
+    - '2024-04-19'
+    - '2024-11-05'
+    - '2024-11-24'
+    - '2025-02-14'
+    - '2025-04-08'
+    pii: false
+  - name: statut
+    type: TEXT
+    description: 'Statut : ''Actif - Engagé'' ou ''Actif - Hors engagement''.'
+    sample_values:
+    - Actif - Engagé
+    - Actif - Hors engagement
+    pii: false
+- name: clients
+  description: Un client de l'opérateur (identité et coordonnées).
+  columns:
+  - name: client_id
+    type: INTEGER
+    description: Identifiant du client (clé primaire).
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: nom
+    type: TEXT
+    description: Nom de famille.
+    sample_values: []
+    pii: true
+  - name: prenom
+    type: TEXT
+    description: Prénom.
+    sample_values: []
+    pii: true
+  - name: email
+    type: TEXT
+    description: Adresse e-mail.
+    sample_values: []
+    pii: true
+  - name: telephone
+    type: TEXT
+    description: Numéro de téléphone (texte, zéro initial conservé).
+    sample_values: []
+    pii: true
+  - name: date_inscription
+    type: DATE
+    description: Date d'inscription chez l'opérateur.
+    sample_values:
+    - '2022-11-16'
+    - '2022-12-05'
+    - '2023-04-25'
+    - '2023-11-26'
+    - '2023-11-28'
+    pii: false
+  - name: adresse
+    type: TEXT
+    description: Adresse postale.
+    sample_values: []
+    pii: true
+  - name: ville
+    type: TEXT
+    description: Ville.
+    sample_values:
+    - Lyon
+    - Marseille
+    - Nantes
+    - Nice
+    - Paris
+    pii: false
+  - name: code_postal
+    type: TEXT
+    description: Code postal (texte).
+    sample_values:
+    - '22527'
+    - '25083'
+    - '27385'
+    - '27767'
+    - '45909'
+    pii: false
+- name: consommation
+  description: 'Consommation mensuelle d''un client : data, minutes, SMS. Une ligne
+    par client et par mois.'
+  columns:
+  - name: consommation_id
+    type: INTEGER
+    description: Identifiant de la ligne.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: client_id
+    type: INTEGER
+    description: Client concerné.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: mois
+    type: TEXT
+    description: Mois au format texte YYYY-MM.
+    sample_values:
+    - 2025-09
+    - 2025-10
+    - 2025-11
+    pii: false
+  - name: data_utilise_gb
+    type: NUMERIC(8,2)
+    description: Data consommée dans le mois, en Go.
+    sample_values: []
+    pii: false
+  - name: minutes_utilisees
+    type: INTEGER
+    description: Minutes d'appel utilisées dans le mois.
+    sample_values:
+    - '518'
+    - '536'
+    - '544'
+    - '548'
+    - '572'
+    pii: false
+  - name: sms_utilises
+    type: INTEGER
+    description: SMS envoyés dans le mois.
+    sample_values:
+    - '54'
+    - '58'
+    - '64'
+    - '67'
+    - '70'
+    pii: false
+- name: factures
+  description: Factures mensuelles d'un client avec montant et statut de paiement.
+  columns:
+  - name: facture_id
+    type: INTEGER
+    description: Identifiant de la facture.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: client_id
+    type: INTEGER
+    description: Client facturé.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: mois
+    type: TEXT
+    description: Mois facturé au format texte YYYY-MM.
+    sample_values:
+    - 2025-09
+    - 2025-10
+    - 2025-11
+    pii: false
+  - name: montant
+    type: NUMERIC(10,2)
+    description: Montant de la facture en euros TTC.
+    sample_values: []
+    pii: false
+  - name: statut_paiement
+    type: TEXT
+    description: '''Payée'', ''En attente'' ou ''En retard''.'
+    sample_values:
+    - En attente
+    - En retard
+    - Payée
+    pii: false
+  - name: date_echeance
+    type: DATE
+    description: Date limite de paiement.
+    sample_values:
+    - '2025-10-15'
+    - '2025-11-15'
+    - '2025-12-15'
+    pii: false
+  - name: date_paiement
+    type: DATE
+    description: Date de paiement ; NULL si non payée.
+    sample_values:
+    - '2025-10-05'
+    - '2025-10-06'
+    - '2025-10-07'
+    - '2025-10-08'
+    - '2025-10-09'
+    pii: false
+- name: forfaits
+  description: Catalogue public des forfaits mobiles et de leur prix. Pas de colonne
+    client.
+  columns:
+  - name: forfait_id
+    type: INTEGER
+    description: Identifiant du forfait.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: nom_forfait
+    type: TEXT
+    description: Nom commercial du forfait.
+    sample_values: []
+    pii: false
+  - name: data_mensuel_gb
+    type: INTEGER
+    description: Data mobile incluse par mois, en Go.
+    sample_values:
+    - '5'
+    - '20'
+    - '50'
+    - '100'
+    - '200'
+    pii: false
+  - name: minutes_incluses
+    type: TEXT
+    description: Minutes d'appel incluses (texte, ex. 'Illimitées').
+    sample_values:
+    - Illimitées
+    pii: false
+  - name: sms_inclus
+    type: TEXT
+    description: SMS inclus (texte, ex. 'Illimités').
+    sample_values:
+    - Illimités
+    pii: false
+  - name: prix_mensuel
+    type: NUMERIC(10,2)
+    description: Prix mensuel en euros TTC.
+    sample_values: []
+    pii: false
+  - name: engagement_mois
+    type: INTEGER
+    description: Durée d'engagement en mois (12 ou 24).
+    sample_values:
+    - '12'
+    - '24'
+    pii: false
+- name: tickets_support
+  description: Tickets de support ouverts par un client.
+  columns:
+  - name: ticket_id
+    type: INTEGER
+    description: Identifiant du ticket.
+    sample_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    pii: false
+  - name: client_id
+    type: INTEGER
+    description: Client demandeur.
+    sample_values:
+    - '1'
+    - '3'
+    - '4'
+    - '6'
+    - '8'
+    pii: false
+  - name: categorie
+    type: TEXT
+    description: 'Catégorie : Configuration, Facturation, Information, Problème de
+      réseau, Réclamation.'
+    sample_values:
+    - Configuration
+    - Facturation
+    - Information
+    - Problème de réseau
+    - Réclamation
+    pii: false
+  - name: sujet
+    type: TEXT
+    description: Sujet court du ticket.
+    sample_values:
+    - Conditions générales
+    - Configuration MMS
+    - Couverture réseau
+    - Débit très lent
+    - Délai de livraison
+    pii: false
+  - name: description
+    type: TEXT
+    description: Description du ticket.
+    sample_values:
+    - 'Demande concernant : Conditions générales'
+    - 'Demande concernant : Configuration MMS'
+    - 'Demande concernant : Couverture réseau'
+    - 'Demande concernant : Débit très lent'
+    - 'Demande concernant : Délai de livraison'
+    pii: false
+  - name: statut
+    type: TEXT
+    description: '''En cours'' ou ''Résolu''.'
+    sample_values:
+    - En cours
+    - Résolu
+    pii: false
+  - name: date_creation
+    type: DATE
+    description: Date d'ouverture.
+    sample_values:
+    - '2025-08-09'
+    - '2025-08-12'
+    - '2025-08-14'
+    - '2025-08-27'
+    - '2025-09-15'
+    pii: false
+  - name: date_resolution
+    type: DATE
+    description: Date de résolution ; NULL si en cours.
+    sample_values:
+    - '2025-08-15'
+    - '2025-08-19'
+    - '2025-08-23'
+    - '2025-08-28'
+    - '2025-09-20'
+    pii: false
+  - name: priorite
+    type: TEXT
+    description: 'Priorité : Basse, Normale ou Haute.'
+    sample_values:
+    - Basse
+    - Haute
+    - Normale
+    pii: false
+glossary:
+- term: facture impayée
+  definition: Facture dont statut_paiement vaut 'En attente' ou 'En retard' (donc
+    pas 'Payée').
+- term: facture en retard
+  definition: Facture avec statut_paiement = 'En retard'.
+- term: abonnement actif
+  definition: Abonnement dont statut commence par 'Actif' (abonnements.statut).
+- term: engagement
+  definition: Durée minimale de contrat en mois (forfaits.engagement_mois) ; statut
+    'Actif - Engagé' pendant cette période.
+- term: hors engagement
+  definition: Abonnement actif dont l'engagement est terminé (statut 'Actif - Hors
+    engagement').
+- term: forfait
+  definition: 'Offre mobile du catalogue (table forfaits) : data, minutes, SMS, prix
+    mensuel.'
+- term: data / internet mobile
+  definition: 'Volume de données en Go : data_mensuel_gb (inclus) ou data_utilise_gb
+    (consommé).'
+- term: consommation
+  definition: 'Usage mensuel d''un client (table consommation) : data en Go, minutes,
+    SMS.'
+- term: mois
+  definition: Mois au format texte 'YYYY-MM' (ex. '2025-11') dans consommation et
+    factures.
+- term: ticket en cours
+  definition: Ticket de support avec statut = 'En cours' (date_resolution NULL).
+- term: ticket résolu
+  definition: Ticket avec statut = 'Résolu' et une date_resolution.
+- term: priorité
+  definition: 'Urgence d''un ticket : ''Basse'', ''Normale'' ou ''Haute''.'
+- term: mon / mes / ma
+  definition: 'Toujours le client de la session : ne jamais filtrer sur un identifiant
+    client, l''isolation s''en charge.'
+- term: montant
+  definition: Montant de facture en euros TTC (factures.montant).
+examples:
+- question: Quelles sont mes factures impayées ?
+  sql: SELECT facture_id, mois, montant, statut_paiement, date_echeance FROM factures
+    WHERE statut_paiement IN ('En attente', 'En retard') ORDER BY date_echeance
+- question: Quel est le montant total de mes factures en retard ?
+  sql: SELECT COALESCE(SUM(montant), 0) AS total_en_retard FROM factures WHERE statut_paiement
+    = 'En retard'
+- question: Quelle est ma dernière facture ?
+  sql: SELECT facture_id, mois, montant, statut_paiement, date_echeance FROM factures
+    ORDER BY mois DESC LIMIT 1
+- question: Quel est mon forfait actuel et son prix ?
+  sql: SELECT nom_forfait, data_mensuel_gb, prix_mensuel, statut FROM abonnements
+    WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1
+- question: Combien de Go de data ai-je consommés en novembre 2025 ?
+  sql: SELECT data_utilise_gb FROM consommation WHERE mois = '2025-11'
+- question: Quelle est ma consommation moyenne de data par mois ?
+  sql: SELECT ROUND(AVG(data_utilise_gb), 2) AS moyenne_gb FROM consommation
+- question: Quel mois ai-je consommé le plus de data ?
+  sql: SELECT mois, data_utilise_gb FROM consommation ORDER BY data_utilise_gb DESC
+    LIMIT 1
+- question: Quels sont mes tickets de support en cours ?
+  sql: SELECT ticket_id, categorie, sujet, priorite, date_creation FROM tickets_support
+    WHERE statut = 'En cours' ORDER BY date_creation
+- question: Combien de tickets ai-je ouverts par catégorie ?
+  sql: SELECT categorie, COUNT(*) AS nb_tickets FROM tickets_support GROUP BY categorie
+    ORDER BY nb_tickets DESC
+- question: Quels forfaits proposez-vous avec au moins 50 Go, du moins cher au plus
+    cher ?
+  sql: SELECT nom_forfait, data_mensuel_gb, prix_mensuel FROM forfaits WHERE data_mensuel_gb
+    >= 50 ORDER BY prix_mensuel
+- question: Quelle est la durée d'engagement de mon forfait actuel ?
+  sql: SELECT f.nom_forfait, f.engagement_mois FROM abonnements a JOIN forfaits f
+    ON f.forfait_id = a.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut
+    DESC LIMIT 1
+- question: Quelles factures ai-je payées après la date d'échéance ?
+  sql: SELECT facture_id, mois, montant, date_echeance, date_paiement FROM factures
+    WHERE date_paiement > date_echeance ORDER BY date_paiement
+policy:
+  allowed_tables:
+  - abonnements
+  - clients
+  - consommation
+  - factures
+  - forfaits
+  - tickets_support
+  row_filter:
+    clients: client_id
+    abonnements: client_id
+    consommation: client_id
+    factures: client_id
+    tickets_support: client_id
+  read_only: true
+  max_rows: 100

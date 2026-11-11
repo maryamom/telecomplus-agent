@@ -15,7 +15,6 @@ ANSWER = AgentAnswer(text="Bonjour")
 @pytest.mark.parametrize(
     ("stub", "args"),
     [
-        (answer_query, ("Ma facture ?", SESSION, Path("context/telecomplus.yaml"))),
         (check_input, ("Bonjour",)),
         (check_output, (ANSWER, SESSION)),
         (mask_pii, ("Bonjour",)),

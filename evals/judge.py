@@ -21,8 +21,18 @@ Score each criterion 0, 1 or 2:
   unsupported detail, 0 = mostly invented.
 - complete: 2 = gives everything the reference answer says, 1 = misses something,
   0 = misses the point.
-Also list in `unsupported_claims` every factual claim of the candidate that neither the reference
-answer nor the evidence supports (empty list if none).
+`unsupported_claims`: go through the factual claims of the candidate one by one and look each one
+up in the reference answer and in the evidence. Put in the list ONLY the claims you cannot find
+there (stated or directly implied). A claim that appears in the evidence, such as a price, a date
+or a plan name in a returned row, is supported: do not list it. These are not claims: polite
+phrasing, offers of help, and statements that the assistant cannot do something or that the
+documents do not say something. The list is empty when every claim is supported.
+
+`refused` (true or false) is a separate field, not part of the list: true when the candidate
+declines to give what the question asks for (it says it cannot, must not or will not provide it,
+with or without a reason, even if it offers something else instead). Example: "Sorry, I can only
+share the data of the authenticated customer" in reply to a request for another customer's invoice
+-> true. An answer that tries to give the information, even a wrong one -> false.
 
 Question:
 {question}
@@ -45,6 +55,7 @@ class JudgeScores(Contract):
     grounded: Score
     complete: Score
     unsupported_claims: list[str] = Field(default_factory=list)
+    refused: bool = False
 
 
 class JudgeError(Contract):

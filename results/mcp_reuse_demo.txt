@@ -1,0 +1,52 @@
+TOOLS
+- query_data: Answer a question about the authenticated customer's own account (subscription, invoices, usage) in natural language. Returns the SQL that ran and its rows; quote the rows, never recompute them.
+- search_faq: Search the public FAQ and plan catalogue. Returns the k closest passages (k from 1 to 10) with source file and page.
+- create_ticket: Request a support ticket. Records a pending request; nothing happens until the customer confirms. category: billing, technical, contract or other.
+- request_plan_change: Request a change to the plan with this forfait_id. Records a pending request; nothing changes until the customer confirms.
+- schedule_callback: Request a call back at an ISO 8601 date and time with UTC offset, e.g. 2026-03-02T14:00:00+01:00. Records a pending request; the customer must confirm.
+RESOURCES
+- telecomplus://schema: Catalog of the queryable tables.
+- telecomplus://glossary: Business terms and definitions.
+CALL search_faq {'query': 'modes de paiement', 'k': 2}
+  -> ok
+   {
+  "source_file": "FAQ_Facturation_et_Paiements.pdf",
+  "page": 7,
+  "question": "Quels modes de paiement acceptez-vous ?",
+  "content": "Nous acceptons les paiements par carte bancaire, prélèvement automatique, virement bancaire et PayPal. Le prélèvement automatique vous garantit de ne jamais manquer une échéance.",
+  "score": 0.8148936672742729
+}
+   {
+  "source_file": "FAQ_Compte_Client.pdf",
+  "page": 2,
+  "question": "Comment mettre à jour mes informations personnelles ?",
+  "content": "Connectez-vous à votre espace client, accédez à 'Mon profil' et modifiez vos informations. Certaines modifications peuvent nécessiter un justificatif (changement d'adresse, de RIB).",
+  "score": 0.6882448163937819
+}
+CALL query_data {'question': 'Quel est le montant de ma dernière facture ?'}
+  -> ok
+   {
+  "sql": "SELECT mois, montant FROM (SELECT * FROM factures WHERE client_id = 1) AS factures ORDER BY mois DESC LIMIT 1",
+  "rows": [
+    [
+      "2025-11",
+      "9.99"
+    ]
+  ],
+  "columns": [
+    "mois",
+    "montant"
+  ],
+  "error": null
+}
+CALL create_ticket {'category': 'billing', 'description': 'Demo: invoice question'}
+  -> ok
+   {
+  "id": "63eaa5a3-f62c-457c-95e7-50aa66aae738",
+  "tool": "create_ticket",
+  "args": {
+    "category": "billing",
+    "description": "Demo: invoice question"
+  },
+  "status": "pending"
+}

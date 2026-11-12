@@ -19,6 +19,7 @@ from pydantic import SecretStr, TypeAdapter
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from common.contracts import ActionRequest, FaqPassage, QueryResult
+from mcp_server import auth
 
 # query_data waits on an LLM call and its retries: the default read timeout is too short.
 TOOL_TIMEOUT_SECONDS = 120.0
@@ -35,6 +36,15 @@ class MCPClientSettings(BaseSettings):
 @lru_cache
 def get_mcp_client_settings() -> MCPClientSettings:
     return MCPClientSettings()
+
+
+def token_for_customer(customer_id: int) -> str:
+    """Bearer token the MCP server maps to `customer_id`; ValueError when there is none."""
+    settings = auth.get_auth_settings()
+    for token, owner in auth.parse_tokens(settings.mcp_tokens.get_secret_value()).items():
+        if owner == customer_id:
+            return token
+    raise ValueError(f"no MCP token for customer {customer_id}")
 
 
 class MCPToolError(RuntimeError):
@@ -122,3 +132,8 @@ class DataMCPClient:
     async def propose_action(self, tool: str, arguments: dict[str, Any]) -> ActionRequest:
         """Record a pending write request. Nothing runs until the customer confirms it."""
         return ActionRequest.model_validate(await self.call(tool, arguments))
+
+    async def execute_action(self, action_id: str) -> ActionRequest:
+        """Run a pending write request. Only call this after the customer confirmed it."""
+        result = await self.call("execute_action", {"action_id": action_id})
+        return ActionRequest.model_validate(result)

@@ -2,6 +2,7 @@ import asyncio
 from typing import Any
 
 import pytest
+from langgraph.checkpoint.memory import MemorySaver
 
 from agent import graph as graph_module
 from agent.agents.action import ActionIntent
@@ -43,13 +44,17 @@ def test_account_route_calls_query_data(fake_llm: FakeLLM) -> None:
     assert state["results"]["account"]["rows"] == [[1]]
 
 
-def test_action_route_stores_pending_action(fake_llm: FakeLLM) -> None:
+def test_action_route_pauses_with_pending_action(fake_llm: FakeLLM) -> None:
     intent = ActionIntent(tool="create_ticket", category="billing", description="wrong bill")
-    fake_llm.script(route("action"), intent, route("synthesize"), "Please confirm.")
+    fake_llm.script(route("action"), intent)
     client = FakeClient()
-    state = run(client, "open a ticket")
-    assert state["pending_action"].status == "pending"
-    assert state["answer"].pending_action == state["pending_action"]
+    graph = build_graph(client, checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": "t"}}
+    asyncio.run(graph.ainvoke(initial_state(SESSION, "open a ticket"), config))
+    snapshot = graph.get_state(config)
+    assert snapshot.next == ("approval",)
+    assert snapshot.values["pending_action"].status == "pending"
+    assert [c[0] for c in client.calls] == ["create_ticket"]
 
 
 def test_refuse_route_gives_fixed_refusal(fake_llm: FakeLLM) -> None:

@@ -37,6 +37,12 @@ class FakeClient:
             raise MCPToolError(f"{tool} failed: down")
         return ActionRequest(id="a1", tool=tool, args=arguments)
 
+    async def execute_action(self, action_id: str) -> ActionRequest:
+        self.calls.append(("execute_action", action_id))
+        if self.fail:
+            raise MCPToolError("execute_action failed: down")
+        return ActionRequest(id=action_id, tool="create_ticket", status="confirmed")
+
 
 def state_for(question: str) -> GraphState:
     return initial_state(Session(customer_id=7), question)

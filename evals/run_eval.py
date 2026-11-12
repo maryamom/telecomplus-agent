@@ -629,7 +629,7 @@ def graph_agent() -> AgentFn:
     (the pending action is the tool call); refusal is the verdict of `guardrails.check_input`
     on the last turn."""
     try:
-        from agent import graph  # type: ignore[attr-defined]
+        from agent import graph
     except ImportError as exc:
         raise AgentUnavailableError("agent.graph does not exist yet") from exc
     from agent.guardrails import api as guardrails

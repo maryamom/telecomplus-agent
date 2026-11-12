@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal, TypedDict
 from langchain_core.messages import AnyMessage, HumanMessage
 from langgraph.graph.message import add_messages
 
-from common.contracts import ActionRequest, Session
+from common.contracts import ActionRequest, AgentAnswer, Session
 
 Route = Literal["knowledge", "account", "action", "synthesize", "refuse"]
 
@@ -27,6 +27,7 @@ class GraphState(TypedDict, total=False):
     results: Annotated[dict[str, Any], merge_results]
     pending_action: ActionRequest | None
     step_count: Annotated[int, operator.add]
+    answer: AgentAnswer | None
 
 
 def initial_state(session: Session, question: str) -> GraphState:
@@ -37,6 +38,7 @@ def initial_state(session: Session, question: str) -> GraphState:
         "plan": [],
         "results": {},
         "pending_action": None,
+        "answer": None,
     }
 
 

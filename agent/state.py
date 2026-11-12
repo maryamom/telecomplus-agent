@@ -1,6 +1,5 @@
 """State shared by the nodes of the LangGraph supervisor graph."""
 
-import operator
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import AnyMessage, HumanMessage
@@ -14,8 +13,19 @@ MAX_STEPS = 6
 
 
 def merge_results(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
-    """Reducer: merge results by agent name, so parallel agents never overwrite each other."""
-    return {**(left or {}), **(right or {})}
+    """Reducer: merge results by agent name, so parallel agents never overwrite each other.
+
+    An empty update clears them: `initial_state` sends one, because a thread keeps its state
+    between turns. No agent ever sends an empty result.
+    """
+    if not right:
+        return {}
+    return {**(left or {}), **right}
+
+
+def count_steps(left: int, right: int) -> int:
+    """Reducer: add steps. A zero resets the count: `initial_state` sends one at each new turn."""
+    return left + right if right else 0
 
 
 class GraphState(TypedDict, total=False):
@@ -26,18 +36,19 @@ class GraphState(TypedDict, total=False):
     plan: list[Route]
     results: Annotated[dict[str, Any], merge_results]
     pending_action: ActionRequest | None
-    step_count: Annotated[int, operator.add]
+    step_count: Annotated[int, count_steps]
     answer: AgentAnswer | None
 
 
 def initial_state(session: Session, question: str) -> GraphState:
-    """State for a new turn. `plan` and `results` start empty."""
+    """State for a new turn. On an existing thread `messages` are appended to the earlier ones."""
     return {
         "messages": [HumanMessage(question)],
         "session": session,
         "plan": [],
         "results": {},
         "pending_action": None,
+        "step_count": 0,
         "answer": None,
     }
 

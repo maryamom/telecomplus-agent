@@ -21,7 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 from pydantic import BaseModel, ValidationError
 
-from agent.agents._common import last_question
+from agent.agents._common import history_text, last_question
 from agent.agents.account import run_account
 from agent.agents.action import run_action
 from agent.agents.knowledge import run_knowledge
@@ -115,7 +115,10 @@ def after_guard_input(state: GraphState) -> str:
 
 def supervisor(state: GraphState) -> dict[str, Any]:
     """Pick the next route. An unusable model output refuses rather than guesses."""
-    context = f"Customer message: {last_question(state)}\nResults so far: {_results_json(state)}"
+    context = (
+        f"Conversation so far:\n{history_text(state)}\n"
+        f"Customer message: {last_question(state)}\nResults so far: {_results_json(state)}"
+    )
     try:
         decision = llm.complete(
             "router",
@@ -157,7 +160,8 @@ def synthesizer(state: GraphState) -> dict[str, Any]:
             {"role": "system", "content": SYNTHESIZER_PROMPT},
             {
                 "role": "user",
-                "content": f"Question: {last_question(state)}\n"
+                "content": f"Conversation so far:\n{history_text(state)}\n"
+                f"Question: {last_question(state)}\n"
                 f"<results>{_results_json(state)}</results>",
             },
         ],

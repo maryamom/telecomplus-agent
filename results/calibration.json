@@ -1,0 +1,31 @@
+{
+  "run_file": "2026-11-12_baseline.json",
+  "testset": "testset_v1.jsonl",
+  "judge_model": "gemini/gemini-3.1-flash-lite",
+  "reviewer_model": "groq/qwen/qwen3.8-27b",
+  "grader": "reviewer labels (model judgements), not human labels",
+  "n": 30,
+  "items_by_type": {
+    "account": 8,
+    "both": 7,
+    "faq": 8,
+    "multi_turn": 7
+  },
+  "criteria": {
+    "correct": {
+      "n": 30,
+      "percent_agreement": 0.9,
+      "cohen_kappa": 0.22413793103448326
+    },
+    "grounded": {
+      "n": 30,
+      "percent_agreement": 0.4666666666666667,
+      "cohen_kappa": -0.05726872246696039
+    },
+    "complete": {
+      "n": 30,
+      "percent_agreement": 0.8333333333333334,
+      "cohen_kappa": 0.12790697674418627
+    }
+  }
+}

@@ -122,3 +122,32 @@ def test_blocked_output_replaces_answer(fake_llm: FakeLLM, monkeypatch: pytest.M
     state = run(FakeClient())
     assert state["answer"].text == BLOCKED_TEXT
     assert seen == [7]
+
+
+def test_both_route_runs_knowledge_and_account(fake_llm: FakeLLM) -> None:
+    fake_llm.script(route("both"), route("synthesize"), "Both answered.")
+    client = FakeClient()
+    state = run(client, "what is roaming and what is my bill?")
+    assert sorted(c[0] for c in client.calls) == ["query_data", "search_faq"]
+    assert set(state["results"]) == {"knowledge", "account"}
+    assert state["step_count"] == 2
+    assert state["answer"].sources == ["faq.pdf, p.2"]
+    assert state["answer"].text == "Both answered."
+
+
+def test_both_route_runs_only_the_missing_agent(fake_llm: FakeLLM) -> None:
+    client = FakeClient()
+    graph = build_graph(client)
+    state = initial_state(SESSION, "q")
+    state["results"] = {"knowledge": {"sources": [], "passages": []}}
+    fake_llm.script(route("both"), route("synthesize"), "ok")
+    out = asyncio.run(graph.ainvoke(state))
+    assert [c[0] for c in client.calls] == ["query_data"]
+    assert out["plan"] == ["account", "synthesize"]
+
+
+def test_both_route_with_failing_tools_still_answers(fake_llm: FakeLLM) -> None:
+    fake_llm.script(route("both"), route("synthesize"), "Could not look it up.")
+    state = run(FakeClient(fail=True))
+    assert "error" in state["results"]["knowledge"]
+    assert "error" in state["results"]["account"]

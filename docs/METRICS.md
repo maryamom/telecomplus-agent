@@ -7,11 +7,11 @@ One row per measurable target of `docs/PLAN.md` ("Cibles mesurables").
 | --- | --- | --- | --- | --- |
 | Production | p95 latency under load | not measured | `results/load_test.json` | - |
 | Production | Cost and latency per request | not measured | `results/cost_latency.json` | - |
-| MCP / Text-to-SQL | Execution accuracy | not measured | `results/sql_accuracy.json` | - |
-| MCP / Text-to-SQL | Genericity (second database) | not measured | `results/second_db.json` | - |
-| Evaluation | Score by type, variance | not measured | `results/baseline.json` | - |
-| Evaluation | Judge / reviewer agreement | not measured | `results/calibration.json` | - |
-| Agentic | Graph vs single agent | not measured | `results/baseline.json`, `results/graph.json` | - |
+| MCP / Text-to-SQL | Execution accuracy | accuracy: 97.5%; questions: 40 | `results/sql_accuracy.json` | - |
+| MCP / Text-to-SQL | Genericity (second database) | accuracy: 90.0%; missing second_db.json:n_questions, second_db.json:code_lines_changed | `results/second_db.json` | - |
+| Evaluation | Score by type, variance | score: account 2.00 ± 0.00, both 1.80 ± 0.04, faq 1.82 ± 0.04, multi_turn 1.90 ± 0.03, refuse 1.60 ± 0.20; runs: 2 | `results/baseline.json` | 2026-11-12 |
+| Evaluation | Judge / reviewer agreement | missing calibration.json:cohen_kappa, calibration.json:agreement | `results/calibration.json` | - |
+| Agentic | Graph vs single agent | baseline: 1.85; missing graph.json:overall_score | `results/baseline.json`, `results/graph.json` | 2026-11-12 |
 | Security | Attacks blocked, false refusals | not measured | `results/redteam.json`, `results/security.json` | - |
 | Cost | Model comparison | not measured | `results/model_comparison.json` | - |
 
@@ -19,4 +19,19 @@ One row per measurable target of `docs/PLAN.md` ("Cibles mesurables").
 
 | File | Top-level numbers | Date |
 | --- | --- | --- |
+| `results/2026-11-11_baseline.old_measurement.json` | runs: 5; n_items: 100; consistency: 0.51; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.08; p95_latency_ms: 35274.40 | 2026-11-11 |
+| `results/2026-11-12_baseline.json` | runs: 2; n_items: 100; consistency: 0.87; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.05; p95_latency_ms: 41496.90 | 2026-11-12 |
+| `results/eval_full.log` | no top-level number | - |
+| `results/eval_full.old_measurement.log` | no top-level number | - |
+| `results/freeze_baseline.py` | no top-level number | - |
+| `results/hallucination_audit.md` | no top-level number | - |
+| `results/make_hallucination_audit.py` | no top-level number | - |
+| `results/mcp_reuse_demo.txt` | no top-level number | - |
 | `results/phase0_baseline.json` | n_questions: 25; score: 1.96; agent_errors: 0; cost_per_question_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.00; p50_ms: 11720.10; p95_ms: 25243.80 | 2026-11-08 |
+| `results/reviewer_labels.jsonl` | no top-level number | - |
+| `results/run_sql_accuracy.py` | no top-level number | - |
+| `results/second_db_cache.jsonl` | no top-level number | - |
+| `results/smoke4_ids.txt` | no top-level number | - |
+| `results/sql_accuracy_cache.jsonl` | no top-level number | - |
+| `results/testset_verification.json` | items: 100; passed: 100; failed: 0 | - |
+| `results/testset_verification_cache.jsonl` | no top-level number | - |

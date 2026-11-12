@@ -13,19 +13,6 @@ ANSWER = AgentAnswer(text="Bonjour")
 
 
 @pytest.mark.parametrize(
-    ("stub", "args"),
-    [
-        (check_input, ("Bonjour",)),
-        (check_output, (ANSWER, SESSION)),
-        (mask_pii, ("Bonjour",)),
-    ],
-)
-def test_stub_raises_not_implemented(stub: Callable[..., Any], args: tuple[Any, ...]) -> None:
-    with pytest.raises(NotImplementedError):
-        stub(*args)
-
-
-@pytest.mark.parametrize(
     ("stub", "hints"),
     [
         (

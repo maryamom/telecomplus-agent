@@ -10,8 +10,10 @@ from typing import Any, Literal
 
 import psycopg
 from pydantic import Field, TypeAdapter
+from redis import Redis
 
-from common.contracts import ActionRequest, Contract
+from common.contracts import ActionRequest, Contract, Session
+from mcp_server import audit
 
 TicketCategory = Literal["billing", "technical", "contract", "other"]
 
@@ -25,13 +27,24 @@ CREATE TABLE IF NOT EXISTS action_requests (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 )
 """
+ADD_APPROVED_AT = "ALTER TABLE action_requests ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ"
 
 MAX_DESCRIPTION_CHARS = 2000
+MAX_WRITES_PER_HOUR = 3
+RATE_WINDOW_SECONDS = 3600
 _SLOT = TypeAdapter(datetime)
 
 
 class InvalidRequest(ValueError):
     """A write tool received arguments it cannot turn into a request."""
+
+
+class ActionRefused(Exception):
+    """An action was not executed: unknown, not approved, or not owned by the session."""
+
+
+class RateLimited(ActionRefused):
+    """The session used up its write actions for the hour."""
 
 
 class TicketArgs(Contract):
@@ -69,3 +82,54 @@ def insert_pending(db_url: str, customer_id: int, tool: str, args: dict[str, Any
             (request.id, customer_id, tool, json.dumps(args)),
         )
     return request
+
+
+def _take_write_slot(redis: Redis, thread_id: str) -> bool:
+    """Count one write action for this session; False once the hourly limit is used up."""
+    key = f"rate:write:{thread_id}"
+    count = int(redis.incr(key))
+    if count == 1:
+        redis.expire(key, RATE_WINDOW_SECONDS)
+    return count <= MAX_WRITES_PER_HOUR
+
+
+def execute_action(
+    db_url: str, redis: Redis, request_id: str, session: Session, thread_id: str
+) -> str:
+    """Run an approved request of this customer, once. Returns the id of its audit row.
+
+    Only a `confirmed` request owned by the session's customer runs. A retry of an action that
+    already ran returns the first audit id and neither runs nor counts against the rate limit.
+    Every refusal is written to `audit_log` before the exception is raised.
+    """
+    refusal: ActionRefused | None = None
+    audit_id = ""
+    with psycopg.connect(db_url) as conn:
+        conn.execute(CREATE_TABLE)
+        conn.execute(ADD_APPROVED_AT)
+        audit.ensure_table(conn)
+        row = conn.execute(
+            "SELECT tool, args, status, approved_at FROM action_requests "
+            "WHERE id = %s AND customer_id = %s",
+            (request_id, session.customer_id),
+        ).fetchone()
+        if row is None:
+            # Same answer for an unknown id and another customer's id: no existence leak.
+            raise ActionRefused("unknown request")
+        tool, args, status, approved_at = row
+        key = audit.idempotency_key(thread_id, tool, args)
+        fields = {"customer_id": session.customer_id, "tool": tool, "args": args, "key": key}
+        if status != "confirmed":
+            audit.record(conn, status="refused", **fields)
+            refusal = ActionRefused(f"request is {status}, only a confirmed request can run")
+        elif (previous := audit.executed_id(conn, key)) is not None:
+            audit_id = previous
+        elif not _take_write_slot(redis, thread_id):
+            audit.record(conn, status="rate_limited", approved_at=approved_at, **fields)
+            refusal = RateLimited(f"limit of {MAX_WRITES_PER_HOUR} write actions per hour reached")
+        else:
+            audit_id = audit.record(conn, status="executed", approved_at=approved_at, **fields)
+    # Raised after the block so the audit row is committed, not rolled back.
+    if refusal is not None:
+        raise refusal
+    return audit_id

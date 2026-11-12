@@ -7,7 +7,9 @@ from typing import Any
 import streamlit as st
 
 from common.contracts import ActionRequest, AgentAnswer
+from common.settings import Settings
 from ui.client import DISCLAIMER, ApiClient, UIError, format_sources, load_demo_customers, login
+from ui.feedback import feedback_payload, send_feedback
 
 
 def _client() -> ApiClient:
@@ -20,11 +22,30 @@ def _reset_chat() -> None:
     st.session_state.pending = None
 
 
-def _render_answer(msg: dict[str, Any]) -> None:
+def _render_feedback(index: int, msg: dict[str, Any]) -> None:
+    if msg.get("rating"):
+        st.caption(f"Feedback sent: thumbs {msg['rating']}")
+        return
+    up, down, _ = st.columns([1, 1, 8])
+    for column, label, rating in ((up, "👍", "up"), (down, "👎", "down")):
+        if column.button(label, key=f"fb-{rating}-{index}"):
+            try:
+                payload = feedback_payload(rating, st.session_state.thread_id, index)  # type: ignore[arg-type]
+                send_feedback(payload, Settings())
+            except UIError as exc:
+                st.error(str(exc))
+                return
+            msg["rating"] = rating
+            st.rerun()
+
+
+def _render_answer(index: int, msg: dict[str, Any]) -> None:
     st.markdown(msg["text"])
     if msg.get("sources"):
         with st.expander("Sources"):
             st.markdown(format_sources(msg["sources"]))
+    if msg["role"] == "assistant":
+        _render_feedback(index, msg)
 
 
 def _show_login() -> None:
@@ -81,9 +102,9 @@ def main() -> None:
         if st.button("Log out"):
             del st.session_state["customer_id"]
             st.rerun()
-    for msg in st.session_state.messages:
+    for index, msg in enumerate(st.session_state.messages):
         with st.chat_message(msg["role"]):
-            _render_answer(msg)
+            _render_answer(index, msg)
     if st.session_state.get("pending"):
         _show_pending(api, st.session_state.pending)
     if prompt := st.chat_input("Ask about your account or our services"):

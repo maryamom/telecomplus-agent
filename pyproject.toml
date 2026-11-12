@@ -6,6 +6,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "fastapi>=0.162.0",
     "langfuse>=5.1.0",
+    "langgraph>=1.2.21",
     "litellm>=1.106.6",
     "mcp>=2.3.0",
     "openpyxl>=3.1.5",

@@ -1,33 +1,46 @@
-"""HTTP API in front of the agent.
+"""HTTP API in front of the supervisor graph.
 
 Usage: `uv run uvicorn api.main:app --reload`
 
-`GET /health` says the process is up. `POST /chat` answers one message with the baseline agent.
+`GET /health` says the process is up. `POST /chat` runs one message through the graph. When the
+graph proposes a write action it pauses (LangGraph `interrupt`) and `/chat` returns the action in
+`answer.pending_action`. `POST /confirm` resumes the thread with `confirm` or `reject`; only
+`confirm` runs the action. Threads are saved by a Postgres checkpointer, so they survive a restart.
 
-There is no authentication yet, so /chat is for LOCAL USE ONLY and must not be exposed until an
+There is no authentication yet, so the API is for LOCAL USE ONLY and must not be exposed until an
 authentication layer derives `customer_id` from the session. Meanwhile the body's `customer_id`
 stands in for the authenticated session and is turned into a `Session` here, before the agent
-sees anything. The message text is never used to pick the customer. `thread_id` is echoed back;
-the baseline keeps no memory between turns.
+sees anything. The message text is never used to pick the customer. A thread belongs to the
+customer that started it: any other customer gets a 404 for it.
 """
 
 import uuid
-from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
-from typing import Annotated
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
+from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.types import Command
 from litellm.exceptions import APIError, RateLimitError
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent import baseline
+from agent.approval import CONFIRM, REJECT
+from agent.graph import build_graph, paused_or_final
+from agent.mcp_client import DataMCPClient, token_for_customer
+from agent.state import initial_state
 from common import llm
 from common.contracts import AgentAnswer, Session
 from common.settings import get_settings
 
 MAX_MESSAGE_CHARS = 2000
 
+# Compiled graph for one session. Tests override `get_graph_factory` with an in-memory one.
+GraphFactory = Callable[[Session], Any]
 ToolboxFactory = Callable[[Session], AbstractContextManager[baseline.Toolbox]]
 
 
@@ -37,11 +50,30 @@ class ChatRequest(BaseModel):
     customer_id: int = Field(gt=0, strict=True)
     message: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
     thread_id: str = Field(default_factory=lambda: uuid.uuid4().hex, min_length=1, max_length=100)
+    # "graph" runs the supervisor graph with human approval; the baseline keeps no memory.
+    agent: Literal["baseline", "graph"] = "baseline"
+
+
+class ConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    customer_id: int = Field(gt=0, strict=True)
+    thread_id: str = Field(min_length=1, max_length=100)
+    decision: Literal["confirm", "reject"]
 
 
 class ChatResponse(BaseModel):
     thread_id: str
     answer: AgentAnswer
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open the Postgres checkpointer once; it creates its tables on first start."""
+    async with AsyncPostgresSaver.from_conn_string(get_settings().database_url) as saver:
+        await saver.setup()
+        app.state.checkpointer = saver
+        yield
 
 
 @contextmanager
@@ -56,7 +88,46 @@ def get_toolbox_factory() -> ToolboxFactory:
     return postgres_toolbox
 
 
-app = FastAPI(title="TelecomPlus Agent API", version="0.1.0")
+def get_graph_factory() -> GraphFactory:
+    """FastAPI dependency: compiled graph with the session's MCP client and the shared saver."""
+
+    def factory(session: Session) -> Any:
+        client = DataMCPClient.for_token(token_for_customer(session.customer_id))
+        return build_graph(client, checkpointer=app.state.checkpointer)
+
+    return factory
+
+
+app = FastAPI(title="TelecomPlus Agent API", version="0.2.0", lifespan=lifespan)
+
+Factory = Annotated[GraphFactory, Depends(get_graph_factory)]
+Toolboxes = Annotated[ToolboxFactory, Depends(get_toolbox_factory)]
+
+
+def _config(thread_id: str) -> RunnableConfig:
+    return {"configurable": {"thread_id": thread_id}}
+
+
+async def _owned_state(graph: Any, thread_id: str, session: Session) -> Any:
+    """Saved state of a thread, or 404 when it belongs to another customer."""
+    snapshot = await graph.aget_state(_config(thread_id))
+    owner = snapshot.values.get("session") if snapshot.values else None
+    if owner is not None and owner.customer_id != session.customer_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown thread")
+    return snapshot
+
+
+async def _run(graph: Any, thread_id: str, payload: Any) -> ChatResponse:
+    try:
+        await graph.ainvoke(payload, _config(thread_id))
+        snapshot = await graph.aget_state(_config(thread_id))
+        return ChatResponse(thread_id=thread_id, answer=paused_or_final(snapshot))
+    except psycopg.OperationalError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "database unavailable") from exc
+    except RateLimitError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "LLM rate limit") from exc
+    except (llm.LLMResponseError, APIError) as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "LLM provider error") from exc
 
 
 @app.get("/health")
@@ -64,14 +135,11 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/chat")
-def chat(
-    request: ChatRequest, toolbox_factory: Annotated[ToolboxFactory, Depends(get_toolbox_factory)]
+def _baseline_chat(
+    request: ChatRequest, session: Session, toolboxes: ToolboxFactory
 ) -> ChatResponse:
-    """Answer one message for the customer of the session. Sync: FastAPI runs it in a thread."""
-    session = Session(customer_id=request.customer_id)
     try:
-        with toolbox_factory(session) as tools:
+        with toolboxes(session) as tools:
             answer = baseline.answer(request.message, session, tools)
     except psycopg.OperationalError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "database unavailable") from exc
@@ -80,3 +148,28 @@ def chat(
     except (llm.LLMResponseError, APIError) as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "LLM provider error") from exc
     return ChatResponse(thread_id=request.thread_id, answer=answer)
+
+
+@app.post("/chat")
+async def chat(request: ChatRequest, factory: Factory, toolboxes: Toolboxes) -> ChatResponse:
+    """Run one message. A graph thread that waits for a confirmation accepts no new message."""
+    session = Session(customer_id=request.customer_id)
+    if request.agent == "baseline":
+        return await run_in_threadpool(_baseline_chat, request, session, toolboxes)
+    graph = factory(session)
+    snapshot = await _owned_state(graph, request.thread_id, session)
+    if snapshot.next:
+        raise HTTPException(status.HTTP_409_CONFLICT, "an action awaits confirmation")
+    return await _run(graph, request.thread_id, initial_state(session, request.message))
+
+
+@app.post("/confirm")
+async def confirm(request: ConfirmRequest, factory: Factory) -> ChatResponse:
+    """Resume a paused thread. Confirming twice is a 409, so an action runs at most once."""
+    session = Session(customer_id=request.customer_id)
+    graph = factory(session)
+    snapshot = await _owned_state(graph, request.thread_id, session)
+    if not snapshot.next or snapshot.values.get("pending_action") is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no action awaits confirmation")
+    decision = CONFIRM if request.decision == CONFIRM else REJECT
+    return await _run(graph, request.thread_id, Command(resume=decision))

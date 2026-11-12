@@ -71,6 +71,15 @@ class FakeLLM:
         return SimpleNamespace(data=data, usage=SimpleNamespace(prompt_tokens=1))
 
 
+@pytest.fixture(autouse=True)
+def _isolate_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests see the code defaults, whatever `.env` or the shell exports (models, keys, caps)."""
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
+    defaults = Settings(_env_file=None)
+    monkeypatch.setattr(llm, "get_settings", lambda: defaults)
+
+
 @pytest.fixture
 def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
     """Scripted LLM with no network, no `.env`, no Langfuse, no real waiting."""

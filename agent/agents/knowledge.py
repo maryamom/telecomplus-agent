@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from agent.agents._common import last_question, result_update
+from agent.agents._common import contextual_question, last_question, result_update
 from agent.mcp_client import MCPToolError
 from agent.state import GraphState
 from agent.tool_client import ToolClient
@@ -17,11 +17,10 @@ def source_label(source_file: str, page: int) -> str:
 
 async def run_knowledge(state: GraphState, client: ToolClient) -> dict[str, Any]:
     """State update with `results["knowledge"]`: passages and their sources, or an error."""
-    question = last_question(state)
-    if not question:
+    if not last_question(state):
         return result_update(NAME, {"error": "no question to search for"})
     try:
-        passages = await client.search_faq(question, k=PASSAGES)
+        passages = await client.search_faq(contextual_question(state), k=PASSAGES)
     except MCPToolError as exc:
         return result_update(NAME, {"error": str(exc)})
     return result_update(

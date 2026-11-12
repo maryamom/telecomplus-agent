@@ -88,7 +88,9 @@ def test_account_uses_latest_question() -> None:
     state = state_for("first")
     state["messages"] = [*state["messages"], HumanMessage("and last month?")]
     asyncio.run(run_account(state, client))
-    assert client.calls == [("query_data", "and last month?")]
+    assert client.calls == [
+        ("query_data", "Previous questions: first\nCurrent question: and last month?")
+    ]
 
 
 def test_action_stores_pending_ticket(fake_llm: FakeLLM) -> None:

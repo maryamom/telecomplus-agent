@@ -5,6 +5,7 @@ description = "Multi-agent customer-support assistant for a fictional telecom op
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "fastapi>=0.162.0",
+    "httpx>=0.28.1",
     "langfuse>=5.1.0",
     "langgraph>=1.2.21",
     "langgraph-checkpoint-postgres>=3.2.0",
@@ -17,6 +18,7 @@ dependencies = [
     "pypdf>=6.21.4",
     "redis>=8.1.0",
     "sqlglot>=30.30.0",
+    "streamlit>=1.67.0",
     "uvicorn>=0.54.0",
 ]
 

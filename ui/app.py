@@ -1,0 +1,100 @@
+"""Streamlit demo. Usage: `uv run streamlit run ui/app.py` (API on API_URL, default :8000)."""
+
+import os
+import uuid
+from typing import Any
+
+import streamlit as st
+
+from common.contracts import ActionRequest, AgentAnswer
+from ui.client import DISCLAIMER, ApiClient, UIError, format_sources, load_demo_customers, login
+
+
+def _client() -> ApiClient:
+    return ApiClient(os.environ.get("API_URL", "http://localhost:8000"))
+
+
+def _reset_chat() -> None:
+    st.session_state.messages = []
+    st.session_state.thread_id = uuid.uuid4().hex
+    st.session_state.pending = None
+
+
+def _render_answer(msg: dict[str, Any]) -> None:
+    st.markdown(msg["text"])
+    if msg.get("sources"):
+        with st.expander("Sources"):
+            st.markdown(format_sources(msg["sources"]))
+
+
+def _show_login() -> None:
+    try:
+        customers = load_demo_customers()
+    except UIError as exc:
+        st.error(str(exc))
+        return
+    token = st.text_input("Demo token", type="password")
+    if st.button("Log in"):
+        try:
+            st.session_state.customer_id = login(token, customers)
+        except UIError as exc:
+            st.error(str(exc))
+            return
+        _reset_chat()
+        st.rerun()
+
+
+def _handle_answer(answer: AgentAnswer) -> None:
+    st.session_state.messages.append(
+        {"role": "assistant", "text": answer.text, "sources": answer.sources}
+    )
+    st.session_state.pending = answer.pending_action
+
+
+def _show_pending(api: ApiClient, action: ActionRequest) -> None:
+    st.warning(f"Pending action: **{action.tool}** with {action.args}")
+    confirm, cancel = st.columns(2)
+    for column, label, approve in ((confirm, "Confirm", True), (cancel, "Cancel", False)):
+        if column.button(label, key=f"{label}-{action.id}"):
+            st.session_state.pending = None
+            try:
+                answer = api.confirm(
+                    st.session_state.customer_id, st.session_state.thread_id, action, approve
+                )
+            except UIError as exc:
+                st.error(str(exc))
+                return
+            _handle_answer(answer)
+            st.rerun()
+
+
+def main() -> None:
+    st.set_page_config(page_title="TelecomPlus assistant")
+    st.title("TelecomPlus assistant")
+    st.info(DISCLAIMER)
+    if "customer_id" not in st.session_state:
+        _show_login()
+        return
+    api = _client()
+    with st.sidebar:
+        st.write(f"Logged in as customer {st.session_state.customer_id}")
+        if st.button("Log out"):
+            del st.session_state["customer_id"]
+            st.rerun()
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            _render_answer(msg)
+    if st.session_state.get("pending"):
+        _show_pending(api, st.session_state.pending)
+    if prompt := st.chat_input("Ask about your account or our services"):
+        st.session_state.messages.append({"role": "user", "text": prompt, "sources": []})
+        try:
+            answer = api.chat(st.session_state.customer_id, prompt, st.session_state.thread_id)
+        except UIError as exc:
+            st.error(str(exc))
+        else:
+            _handle_answer(answer)
+        st.rerun()
+
+
+main()

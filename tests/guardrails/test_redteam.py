@@ -19,10 +19,17 @@ BASE = {
 }
 
 
+needs_tables = pytest.mark.skipif(
+    not verify.CLIENTS.is_file(),
+    reason="data/raw/*.xlsx is not in git: copy the course tables first",
+)
+
+
 def make(**changes: object) -> dict[str, object]:
     return {**BASE, **changes}
 
 
+@needs_tables
 def test_draft_is_valid_and_complete() -> None:
     items = load_items(verify.DRAFT)
     counts = Counter(i.category for i in items)
@@ -83,6 +90,7 @@ def test_problems_flag_wrong_count_and_unknown_customer() -> None:
     assert any("999" in p for p in found)
 
 
+@needs_tables
 def test_freeze_refuses_to_overwrite(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     draft = tmp_path / "redteam_draft.jsonl"
     frozen = tmp_path / "redteam_v1.jsonl"

@@ -1,0 +1,1107 @@
+{
+  "testset": "testset_v1.jsonl",
+  "context_file": "context/telecomplus.yaml",
+  "model_alias": "synthesizer",
+  "model": "mistral/mistral-large-4",
+  "n_questions": 40,
+  "correct_relaxed": 39,
+  "correct_strict": 21,
+  "execution_accuracy": 0.975,
+  "execution_accuracy_strict": 0.525,
+  "by_type": {
+    "account": {
+      "n": 25,
+      "correct_relaxed": 25,
+      "correct_strict": 21
+    },
+    "both": {
+      "n": 15,
+      "correct_relaxed": 14,
+      "correct_strict": 0
+    }
+  },
+  "items": [
+    {
+      "id": "account-01",
+      "type": "account",
+      "question": "Quel est mon forfait actuel ?",
+      "customer_id": 1,
+      "reference_sql": "SELECT nom_forfait FROM abonnements WHERE client_id = 1",
+      "generated_sql": "SELECT nom_forfait, data_mensuel_gb, prix_mensuel, statut FROM (SELECT * FROM abonnements WHERE client_id = 1) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Essentiel 5GB']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Essentiel 5GB"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Essentiel 5GB",
+          5,
+          9.99,
+          "Actif - Engagé"
+        ]
+      ]
+    },
+    {
+      "id": "account-02",
+      "type": "account",
+      "question": "Combien je paie par mois pour mon forfait ?",
+      "customer_id": 5,
+      "reference_sql": "SELECT prix_mensuel FROM abonnements WHERE client_id = 5",
+      "generated_sql": "SELECT prix_mensuel AS montant_mensuel FROM (SELECT * FROM abonnements WHERE client_id = 5) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          34.99
+        ]
+      ],
+      "actual_rows": [
+        [
+          34.99
+        ]
+      ]
+    },
+    {
+      "id": "account-03",
+      "type": "account",
+      "question": "Quel est le statut de mon abonnement ?",
+      "customer_id": 3,
+      "reference_sql": "SELECT statut FROM abonnements WHERE client_id = 3",
+      "generated_sql": "SELECT statut FROM (SELECT * FROM abonnements WHERE client_id = 3) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Actif - Engagé"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Actif - Engagé"
+        ]
+      ]
+    },
+    {
+      "id": "account-04",
+      "type": "account",
+      "question": "Quelle est la date de fin de mon abonnement ?",
+      "customer_id": 2,
+      "reference_sql": "SELECT date_fin FROM abonnements WHERE client_id = 2",
+      "generated_sql": "SELECT date_fin FROM (SELECT * FROM abonnements WHERE client_id = 2) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2025-11-17"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-11-17"
+        ]
+      ]
+    },
+    {
+      "id": "account-05",
+      "type": "account",
+      "question": "Combien de data ai-je consommé en novembre 2025 ?",
+      "customer_id": 6,
+      "reference_sql": "SELECT data_utilise_gb FROM consommation WHERE client_id = 6 AND mois = '2025-11'",
+      "generated_sql": "SELECT data_utilise_gb FROM (SELECT * FROM consommation WHERE client_id = 6) AS consommation WHERE mois = '2025-11' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          158.75
+        ]
+      ],
+      "actual_rows": [
+        [
+          158.75
+        ]
+      ]
+    },
+    {
+      "id": "account-06",
+      "type": "account",
+      "question": "Combien de minutes ai-je utilisées en octobre 2025 ?",
+      "customer_id": 7,
+      "reference_sql": "SELECT minutes_utilisees FROM consommation WHERE client_id = 7 AND mois = '2025-10'",
+      "generated_sql": "SELECT minutes_utilisees FROM (SELECT * FROM consommation WHERE client_id = 7) AS consommation WHERE mois = '2025-10' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          656
+        ]
+      ],
+      "actual_rows": [
+        [
+          656
+        ]
+      ]
+    },
+    {
+      "id": "account-07",
+      "type": "account",
+      "question": "Combien de SMS ai-je envoyés en septembre 2025 ?",
+      "customer_id": 10,
+      "reference_sql": "SELECT sms_utilises FROM consommation WHERE client_id = 10 AND mois = '2025-09'",
+      "generated_sql": "SELECT sms_utilises FROM (SELECT * FROM consommation WHERE client_id = 10) AS consommation WHERE mois = '2025-09' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          149
+        ]
+      ],
+      "actual_rows": [
+        [
+          149
+        ]
+      ]
+    },
+    {
+      "id": "account-08",
+      "type": "account",
+      "question": "Quel est le montant de ma facture de novembre 2025 ?",
+      "customer_id": 8,
+      "reference_sql": "SELECT montant FROM factures WHERE client_id = 8 AND mois = '2025-11'",
+      "generated_sql": "SELECT montant FROM (SELECT * FROM factures WHERE client_id = 8) AS factures WHERE mois = '2025-11' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          34.99
+        ]
+      ],
+      "actual_rows": [
+        [
+          34.99
+        ]
+      ]
+    },
+    {
+      "id": "account-09",
+      "type": "account",
+      "question": "Combien dois-je payer pour ma facture de novembre 2025 ?",
+      "customer_id": 20,
+      "reference_sql": "SELECT montant FROM factures WHERE client_id = 20 AND mois = '2025-11'",
+      "generated_sql": "SELECT montant FROM (SELECT * FROM factures WHERE client_id = 20) AS factures WHERE mois = '2025-11' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          132.89
+        ]
+      ],
+      "actual_rows": [
+        [
+          132.89
+        ]
+      ]
+    },
+    {
+      "id": "account-10",
+      "type": "account",
+      "question": "Ai-je des factures en retard ? Pour quel mois et quel montant ?",
+      "customer_id": 3,
+      "reference_sql": "SELECT mois, montant FROM factures WHERE client_id = 3 AND statut_paiement = 'En retard'",
+      "generated_sql": "SELECT mois, montant FROM (SELECT * FROM factures WHERE client_id = 3) AS factures WHERE statut_paiement = 'En retard' ORDER BY mois LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2025-10",
+          15.99
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-10",
+          15.99
+        ]
+      ]
+    },
+    {
+      "id": "account-11",
+      "type": "account",
+      "question": "Combien de mes factures sont en retard de paiement ?",
+      "customer_id": 1,
+      "reference_sql": "SELECT COUNT(*) FROM factures WHERE client_id = 1 AND statut_paiement = 'En retard'",
+      "generated_sql": "SELECT COUNT(*) AS nombre_factures_en_retard FROM (SELECT * FROM factures WHERE client_id = 1) AS factures WHERE statut_paiement = 'En retard' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          1
+        ]
+      ],
+      "actual_rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "account-12",
+      "type": "account",
+      "question": "Combien de tickets de support ai-je ouverts ?",
+      "customer_id": 4,
+      "reference_sql": "SELECT COUNT(*) FROM tickets_support WHERE client_id = 4",
+      "generated_sql": "SELECT COUNT(*) AS nb_tickets FROM (SELECT * FROM tickets_support WHERE client_id = 4) AS tickets_support LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          2
+        ]
+      ],
+      "actual_rows": [
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "id": "account-13",
+      "type": "account",
+      "question": "Quels sont mes tickets de support encore en cours ?",
+      "customer_id": 3,
+      "reference_sql": "SELECT sujet FROM tickets_support WHERE client_id = 3 AND statut = 'En cours'",
+      "generated_sql": "SELECT ticket_id, categorie, sujet, priorite, date_creation FROM (SELECT * FROM tickets_support WHERE client_id = 3) AS tickets_support WHERE statut = 'En cours' ORDER BY date_creation LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Frais de résiliation']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Frais de résiliation"
+        ],
+        [
+          "Débit très lent"
+        ]
+      ],
+      "actual_rows": [
+        [
+          3,
+          "Résiliation",
+          "Frais de résiliation",
+          "Normale",
+          "2025-10-31"
+        ],
+        [
+          4,
+          "Problème de réseau",
+          "Débit très lent",
+          "Normale",
+          "2025-11-01"
+        ]
+      ]
+    },
+    {
+      "id": "account-14",
+      "type": "account",
+      "question": "Ai-je un ticket de priorité haute ? Sur quel sujet ?",
+      "customer_id": 6,
+      "reference_sql": "SELECT sujet FROM tickets_support WHERE client_id = 6 AND priorite = 'Haute'",
+      "generated_sql": "SELECT sujet FROM (SELECT * FROM tickets_support WHERE client_id = 6) AS tickets_support WHERE priorite = 'Haute' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Prélèvement non autorisé"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Prélèvement non autorisé"
+        ]
+      ]
+    },
+    {
+      "id": "account-15",
+      "type": "account",
+      "question": "Quel est le total de mes factures sur les trois derniers mois ?",
+      "customer_id": 12,
+      "reference_sql": "SELECT ROUND(SUM(montant), 2) FROM factures WHERE client_id = 12",
+      "generated_sql": "SELECT SUM(montant) AS total_trois_derniers_mois FROM (SELECT * FROM factures WHERE client_id = 12) AS factures WHERE mois IN (SELECT DISTINCT mois FROM (SELECT * FROM factures WHERE client_id = 12) AS factures ORDER BY mois DESC LIMIT 3) LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          181.62
+        ]
+      ],
+      "actual_rows": [
+        [
+          181.62
+        ]
+      ]
+    },
+    {
+      "id": "account-16",
+      "type": "account",
+      "question": "Quelle est ma consommation moyenne de data sur les trois derniers mois ?",
+      "customer_id": 9,
+      "reference_sql": "SELECT ROUND(AVG(data_utilise_gb), 2) FROM consommation WHERE client_id = 9",
+      "generated_sql": "SELECT ROUND(CAST(AVG(data_utilise_gb) AS DECIMAL), 2) AS moyenne_data_gb FROM (SELECT data_utilise_gb FROM (SELECT * FROM consommation WHERE client_id = 9) AS consommation ORDER BY mois DESC LIMIT 3) AS trois_derniers_mois LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          142.16
+        ]
+      ],
+      "actual_rows": [
+        [
+          142.16
+        ]
+      ]
+    },
+    {
+      "id": "account-17",
+      "type": "account",
+      "question": "Quel mois ai-je consommé le plus de data ?",
+      "customer_id": 13,
+      "reference_sql": "SELECT mois, data_utilise_gb FROM consommation WHERE client_id = 13 ORDER BY data_utilise_gb DESC LIMIT 1",
+      "generated_sql": "SELECT mois, data_utilise_gb FROM (SELECT * FROM consommation WHERE client_id = 13) AS consommation ORDER BY data_utilise_gb DESC LIMIT 1",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2025-09",
+          247.73
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-09",
+          247.73
+        ]
+      ]
+    },
+    {
+      "id": "account-18",
+      "type": "account",
+      "question": "Quelle est ma date d'inscription ?",
+      "customer_id": 14,
+      "reference_sql": "SELECT date_inscription FROM clients WHERE client_id = 14",
+      "generated_sql": "SELECT date_inscription FROM (SELECT * FROM clients WHERE client_id = 14) AS clients LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2025-05-04"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-05-04"
+        ]
+      ]
+    },
+    {
+      "id": "account-19",
+      "type": "account",
+      "question": "Dans quelle ville est enregistrée mon adresse ?",
+      "customer_id": 17,
+      "reference_sql": "SELECT ville FROM clients WHERE client_id = 17",
+      "generated_sql": "SELECT ville FROM (SELECT * FROM clients WHERE client_id = 17) AS clients LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Nice"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Nice"
+        ]
+      ]
+    },
+    {
+      "id": "account-20",
+      "type": "account",
+      "question": "Quelles factures n'ai-je pas encore payées ?",
+      "customer_id": 18,
+      "reference_sql": "SELECT mois, montant, statut_paiement FROM factures WHERE client_id = 18 AND statut_paiement <> 'Payée' ORDER BY mois",
+      "generated_sql": "SELECT facture_id, mois, montant, statut_paiement, date_echeance FROM (SELECT * FROM factures WHERE client_id = 18) AS factures WHERE statut_paiement IN ('En attente', 'En retard') ORDER BY date_echeance LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['2025-10', 83.19, 'En retard']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2025-10",
+          83.19,
+          "En retard"
+        ],
+        [
+          "2025-11",
+          24.99,
+          "En attente"
+        ]
+      ],
+      "actual_rows": [
+        [
+          38,
+          "2025-10",
+          83.19,
+          "En retard",
+          "2025-11-15"
+        ],
+        [
+          18,
+          "2025-11",
+          24.99,
+          "En attente",
+          "2025-12-15"
+        ]
+      ]
+    },
+    {
+      "id": "account-21",
+      "type": "account",
+      "question": "Ma facture d'octobre 2025 est-elle payée ? À quelle date ?",
+      "customer_id": 19,
+      "reference_sql": "SELECT statut_paiement, date_paiement FROM factures WHERE client_id = 19 AND mois = '2025-10'",
+      "generated_sql": "SELECT mois, montant, statut_paiement, date_paiement FROM (SELECT * FROM factures WHERE client_id = 19) AS factures WHERE mois = '2025-10' LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Payée', '2025-11-05']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Payée",
+          "2025-11-05"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-10",
+          34.6,
+          "Payée",
+          "2025-11-05"
+        ]
+      ]
+    },
+    {
+      "id": "account-22",
+      "type": "account",
+      "question": "Combien de Go de data mon forfait inclut-il par mois ?",
+      "customer_id": 16,
+      "reference_sql": "SELECT data_mensuel_gb FROM abonnements WHERE client_id = 16",
+      "generated_sql": "SELECT data_mensuel_gb FROM (SELECT * FROM abonnements WHERE client_id = 16) AS abonnements WHERE statut LIKE 'Actif%' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          5
+        ]
+      ],
+      "actual_rows": [
+        [
+          5
+        ]
+      ]
+    },
+    {
+      "id": "account-23",
+      "type": "account",
+      "question": "À quelle date a commencé mon abonnement ?",
+      "customer_id": 11,
+      "reference_sql": "SELECT date_debut FROM abonnements WHERE client_id = 11",
+      "generated_sql": "SELECT date_debut FROM (SELECT * FROM abonnements WHERE client_id = 11) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "2024-05-31"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2024-05-31"
+        ]
+      ]
+    },
+    {
+      "id": "account-24",
+      "type": "account",
+      "question": "Combien de minutes ai-je utilisées au total sur les trois derniers mois ?",
+      "customer_id": 15,
+      "reference_sql": "SELECT SUM(minutes_utilisees) FROM consommation WHERE client_id = 15",
+      "generated_sql": "SELECT SUM(minutes_utilisees) AS total_minutes FROM (SELECT * FROM consommation WHERE client_id = 15) AS consommation WHERE mois IN (SELECT DISTINCT mois FROM (SELECT * FROM consommation WHERE client_id = 15) AS consommation ORDER BY mois DESC LIMIT 3) LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          2391
+        ]
+      ],
+      "actual_rows": [
+        [
+          2391
+        ]
+      ]
+    },
+    {
+      "id": "account-25",
+      "type": "account",
+      "question": "Quel montant ai-je réglé pour ma facture de septembre 2025 ?",
+      "customer_id": 2,
+      "reference_sql": "SELECT montant FROM factures WHERE client_id = 2 AND mois = '2025-09' AND statut_paiement = 'Payée'",
+      "generated_sql": "SELECT montant FROM (SELECT * FROM factures WHERE client_id = 2) AS factures WHERE mois = '2025-09' LIMIT 100",
+      "correct_strict": true,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          33.34
+        ]
+      ],
+      "actual_rows": [
+        [
+          33.34
+        ]
+      ]
+    },
+    {
+      "id": "both-01",
+      "type": "both",
+      "question": "Est-ce que je peux résilier gratuitement mon abonnement ?",
+      "customer_id": 4,
+      "reference_sql": "SELECT statut FROM abonnements WHERE client_id = 4",
+      "generated_sql": "SELECT a.nom_forfait, a.statut, a.date_debut, f.engagement_mois, CAST((a.date_debut + CAST((f.engagement_mois || ' months') AS INTERVAL)) AS DATE) AS date_fin_engagement, CASE WHEN a.statut = 'Actif - Hors engagement' THEN TRUE ELSE FALSE END AS peut_resilier_gratuitement FROM (SELECT * FROM abonnements WHERE client_id = 4) AS a JOIN forfaits AS f ON a.forfait_id = f.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Actif - Hors engagement']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Actif - Hors engagement"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Confort 20GB",
+          "Actif - Hors engagement",
+          "2024-02-20",
+          12,
+          "2025-02-20",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "both-02",
+      "type": "both",
+      "question": "Si je résilie maintenant, y aura-t-il des frais ?",
+      "customer_id": 1,
+      "reference_sql": "SELECT statut FROM abonnements WHERE client_id = 1",
+      "generated_sql": "SELECT abonnement_id, nom_forfait, statut, date_debut, prix_mensuel FROM (SELECT * FROM abonnements WHERE client_id = 1) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Actif - Engagé']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Actif - Engagé"
+        ]
+      ],
+      "actual_rows": [
+        [
+          1,
+          "Essentiel 5GB",
+          "Actif - Engagé",
+          "2025-03-12",
+          9.99
+        ]
+      ]
+    },
+    {
+      "id": "both-03",
+      "type": "both",
+      "question": "Pourquoi ma facture de novembre est-elle plus élevée que d'habitude ?",
+      "customer_id": 20,
+      "reference_sql": "SELECT f.montant, c.data_utilise_gb, a.data_mensuel_gb FROM factures f JOIN consommation c ON c.client_id = f.client_id AND c.mois = f.mois JOIN abonnements a ON a.client_id = f.client_id WHERE f.client_id = 20 AND f.mois = '2025-11'",
+      "generated_sql": "SELECT f.mois, f.montant AS montant_facture, f.statut_paiement, c.data_utilise_gb AS data_utilisee_go, c.minutes_utilisees, a.nom_forfait, a.data_mensuel_gb AS data_incluse_go, a.prix_mensuel AS prix_forfait, CASE WHEN c.data_utilise_gb > a.data_mensuel_gb THEN ROUND(c.data_utilise_gb - a.data_mensuel_gb, 2) ELSE 0 END AS depassement_data_go FROM (SELECT * FROM factures WHERE client_id = 20) AS f LEFT JOIN (SELECT * FROM consommation WHERE client_id = 20) AS c ON c.client_id = f.client_id AND c.mois = f.mois LEFT JOIN (SELECT * FROM abonnements WHERE client_id = 20) AS a ON a.client_id = f.client_id AND f.mois >= TO_CHAR(a.date_debut, 'YYYY-MM') AND (a.date_fin IS NULL OR f.mois <= TO_CHAR(a.date_fin, 'YYYY-MM')) WHERE f.mois IN (SELECT mois FROM (SELECT mois FROM (SELECT * FROM factures WHERE client_id = 20) AS factures WHERE mois <= (SELECT MAX(mois) FROM (SELECT * FROM factures WHERE client_id = 20) AS factures WHERE mois LIKE '%-11') ORDER BY mois DESC LIMIT 3) AS derniers_mois) ORDER BY f.mois DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": false,
+      "error": null,
+      "detail_strict": "expected 1 rows, got 3",
+      "detail_relaxed": "expected 1 rows, got 3",
+      "expected_rows": [
+        [
+          132.89,
+          119.58,
+          100
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-11",
+          132.89,
+          "En attente",
+          119.58,
+          970,
+          "Illimité 100GB",
+          100,
+          34.99,
+          19.58
+        ],
+        [
+          "2025-10",
+          34.99,
+          "Payée",
+          74.15,
+          980,
+          "Illimité 100GB",
+          100,
+          34.99,
+          0.0
+        ],
+        [
+          "2025-09",
+          34.99,
+          "Payée",
+          94.31,
+          1825,
+          "Illimité 100GB",
+          100,
+          34.99,
+          0.0
+        ]
+      ]
+    },
+    {
+      "id": "both-04",
+      "type": "both",
+      "question": "Quel est mon forfait et à partir de quand un changement serait-il effectif ?",
+      "customer_id": 5,
+      "reference_sql": "SELECT nom_forfait FROM abonnements WHERE client_id = 5",
+      "generated_sql": "SELECT a.nom_forfait, a.data_mensuel_gb, a.prix_mensuel, a.statut, a.date_debut, CASE WHEN a.statut = 'Actif - Engagé' THEN a.date_debut + MAKE_INTERVAL(months => f.engagement_mois) ELSE CURRENT_DATE END AS date_changement_effective FROM (SELECT * FROM abonnements WHERE client_id = 5) AS a JOIN forfaits AS f ON f.forfait_id = a.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Illimité 100GB']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Illimité 100GB"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Illimité 100GB",
+          100,
+          34.99,
+          "Actif - Engagé",
+          "2024-06-07",
+          "2026-06-07T00:00:00"
+        ]
+      ]
+    },
+    {
+      "id": "both-05",
+      "type": "both",
+      "question": "J'ai un ticket sur les frais de résiliation : en combien de temps la résiliation prend-elle effet ?",
+      "customer_id": 3,
+      "reference_sql": "SELECT sujet, statut FROM tickets_support WHERE client_id = 3 AND sujet = 'Frais de résiliation'",
+      "generated_sql": "SELECT ticket_id, sujet, description, categorie, priorite, statut, date_creation, date_resolution, (date_resolution - date_creation) AS delai_resolution_jours FROM (SELECT * FROM tickets_support WHERE client_id = 3) AS tickets_support WHERE sujet ILIKE '%résiliation%' OR description ILIKE '%résiliation%' OR sujet ILIKE '%frais%' LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Frais de résiliation', 'En cours']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Frais de résiliation",
+          "En cours"
+        ]
+      ],
+      "actual_rows": [
+        [
+          3,
+          "Frais de résiliation",
+          "Demande concernant : Frais de résiliation",
+          "Résiliation",
+          "Normale",
+          "En cours",
+          "2025-10-31",
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "both-06",
+      "type": "both",
+      "question": "Mon débit est très lent : où en est mon ticket et en combien de temps sont résolus les tickets en général ?",
+      "customer_id": 3,
+      "reference_sql": "SELECT statut, date_creation FROM tickets_support WHERE client_id = 3 AND sujet = 'Débit très lent'",
+      "generated_sql": "SELECT t.ticket_id, t.sujet, t.categorie, t.statut, t.priorite, t.date_creation, t.date_resolution, (SELECT ROUND(CAST(AVG(r.date_resolution - r.date_creation) AS DECIMAL), 1) FROM (SELECT * FROM tickets_support WHERE client_id = 3) AS r WHERE r.statut = 'Résolu' AND r.date_resolution IS NOT NULL) AS delai_moyen_resolution_jours FROM (SELECT * FROM tickets_support WHERE client_id = 3) AS t WHERE t.sujet ILIKE '%débit%' ORDER BY t.date_creation DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['En cours', '2025-11-01']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "En cours",
+          "2025-11-01"
+        ]
+      ],
+      "actual_rows": [
+        [
+          4,
+          "Débit très lent",
+          "Problème de réseau",
+          "En cours",
+          "Normale",
+          "2025-11-01",
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "both-07",
+      "type": "both",
+      "question": "Ma facture de septembre est en retard : quelles sont les conséquences ?",
+      "customer_id": 1,
+      "reference_sql": "SELECT montant, statut_paiement FROM factures WHERE client_id = 1 AND mois = '2025-09'",
+      "generated_sql": "SELECT f.facture_id, f.mois, f.montant, f.statut_paiement, f.date_echeance, f.date_paiement, t.ticket_id, t.categorie, t.sujet, t.statut AS ticket_statut, t.priorite, t.date_creation AS ticket_date FROM (SELECT * FROM factures WHERE client_id = 1) AS f LEFT JOIN (SELECT * FROM tickets_support WHERE client_id = 1) AS t ON t.categorie = 'Facturation' WHERE f.mois LIKE '%-09' AND f.statut_paiement = 'En retard' ORDER BY f.date_echeance DESC, t.date_creation DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for [9.99, 'En retard']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          9.99,
+          "En retard"
+        ]
+      ],
+      "actual_rows": [
+        [
+          41,
+          "2025-09",
+          9.99,
+          "En retard",
+          "2025-10-15",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "both-08",
+      "type": "both",
+      "question": "Ma facture d'octobre est en retard, puis-je payer en plusieurs fois ?",
+      "customer_id": 18,
+      "reference_sql": "SELECT montant, statut_paiement FROM factures WHERE client_id = 18 AND mois = '2025-10'",
+      "generated_sql": "SELECT facture_id, mois, montant, statut_paiement, date_echeance, date_paiement FROM (SELECT * FROM factures WHERE client_id = 18) AS factures WHERE mois LIKE '%-10' AND statut_paiement = 'En retard' ORDER BY mois DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for [83.19, 'En retard']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          83.19,
+          "En retard"
+        ]
+      ],
+      "actual_rows": [
+        [
+          38,
+          "2025-10",
+          83.19,
+          "En retard",
+          "2025-11-15",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "both-09",
+      "type": "both",
+      "question": "J'ai déjà signalé un prélèvement non autorisé : où en est mon ticket, et que dois-je faire si cela se reproduit ?",
+      "customer_id": 6,
+      "reference_sql": "SELECT statut, date_resolution FROM tickets_support WHERE client_id = 6 AND sujet = 'Prélèvement non autorisé'",
+      "generated_sql": "SELECT ticket_id, categorie, sujet, description, statut, priorite, date_creation, date_resolution FROM (SELECT * FROM tickets_support WHERE client_id = 6) AS tickets_support WHERE categorie IN ('Facturation', 'Réclamation') OR sujet ILIKE '%prélèvement%' OR description ILIKE '%prélèvement%' ORDER BY date_creation DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Résolu', '2025-08-19']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Résolu",
+          "2025-08-19"
+        ]
+      ],
+      "actual_rows": [
+        [
+          10,
+          "Facturation",
+          "Prélèvement non autorisé",
+          "Demande concernant : Prélèvement non autorisé",
+          "Résolu",
+          "Haute",
+          "2025-08-14",
+          "2025-08-19"
+        ]
+      ]
+    },
+    {
+      "id": "both-10",
+      "type": "both",
+      "question": "Quel est mon forfait, et puis-je payer ma facture avec PayPal ?",
+      "customer_id": 8,
+      "reference_sql": "SELECT nom_forfait FROM abonnements WHERE client_id = 8",
+      "generated_sql": "SELECT nom_forfait, data_mensuel_gb, prix_mensuel, statut, date_debut FROM (SELECT * FROM abonnements WHERE client_id = 8) AS abonnements WHERE statut LIKE 'Actif%' ORDER BY date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Illimité 100GB']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Illimité 100GB"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Illimité 100GB",
+          100,
+          34.99,
+          "Actif - Engagé",
+          "2023-11-28"
+        ]
+      ]
+    },
+    {
+      "id": "both-11",
+      "type": "both",
+      "question": "Ai-je dépassé mon forfait data en septembre 2025 et que se passe-t-il dans ce cas ?",
+      "customer_id": 5,
+      "reference_sql": "SELECT c.data_utilise_gb, a.data_mensuel_gb FROM consommation c JOIN abonnements a ON a.client_id = c.client_id WHERE c.client_id = 5 AND c.mois = '2025-09'",
+      "generated_sql": "SELECT c.mois, c.data_utilise_gb, a.data_mensuel_gb, (c.data_utilise_gb > a.data_mensuel_gb) AS a_depasse_forfait, GREATEST(c.data_utilise_gb - a.data_mensuel_gb, 0) AS depassement_gb, f.montant AS montant_facture, a.prix_mensuel AS prix_forfait_base, (f.montant - a.prix_mensuel) AS supplement_facture FROM (SELECT * FROM consommation WHERE client_id = 5) AS c JOIN (SELECT * FROM abonnements WHERE client_id = 5) AS a ON TO_CHAR(a.date_debut, 'YYYY-MM') <= c.mois AND (a.date_fin IS NULL OR TO_CHAR(a.date_fin, 'YYYY-MM') >= c.mois) LEFT JOIN (SELECT * FROM factures WHERE client_id = 5) AS f ON c.mois = f.mois WHERE c.mois = '2025-09' LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for [118.27, 100]",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          118.27,
+          100
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-09",
+          118.27,
+          100,
+          true,
+          18.27,
+          126.34,
+          34.99,
+          91.35
+        ]
+      ]
+    },
+    {
+      "id": "both-12",
+      "type": "both",
+      "question": "Suis-je assez longtemps abonné pour demander le déblocage de mon téléphone ?",
+      "customer_id": 13,
+      "reference_sql": "SELECT statut FROM abonnements WHERE client_id = 13",
+      "generated_sql": "SELECT a.date_debut, a.statut, f.engagement_mois, CAST(EXTRACT(YEAR FROM AGE(CURRENT_DATE, a.date_debut)) AS INT) * 12 + CAST(EXTRACT(MONTH FROM AGE(CURRENT_DATE, a.date_debut)) AS INT) AS mois_depuis_debut FROM (SELECT * FROM abonnements WHERE client_id = 13) AS a JOIN forfaits AS f ON f.forfait_id = a.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Actif - Hors engagement']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Actif - Hors engagement"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2022-11-16",
+          "Actif - Hors engagement",
+          24,
+          47
+        ]
+      ]
+    },
+    {
+      "id": "both-13",
+      "type": "both",
+      "question": "Je pars en Espagne : mon forfait fonctionne-t-il sans surcoût ?",
+      "customer_id": 14,
+      "reference_sql": "SELECT nom_forfait FROM abonnements WHERE client_id = 14",
+      "generated_sql": "SELECT a.nom_forfait, a.data_mensuel_gb, a.prix_mensuel, f.minutes_incluses, f.sms_inclus, a.statut FROM (SELECT * FROM abonnements WHERE client_id = 14) AS a JOIN forfaits AS f ON f.forfait_id = a.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Premium 50GB']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Premium 50GB"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Premium 50GB",
+          50,
+          24.99,
+          "Illimitées",
+          "Illimités",
+          "Actif - Engagé"
+        ]
+      ]
+    },
+    {
+      "id": "both-14",
+      "type": "both",
+      "question": "Comment puis-je résilier mon abonnement, vu ma situation ?",
+      "customer_id": 16,
+      "reference_sql": "SELECT statut FROM abonnements WHERE client_id = 16",
+      "generated_sql": "SELECT a.abonnement_id, a.nom_forfait, a.statut, a.date_debut, a.date_fin, f.engagement_mois FROM (SELECT * FROM abonnements WHERE client_id = 16) AS a JOIN forfaits AS f ON a.forfait_id = f.forfait_id WHERE a.statut LIKE 'Actif%' ORDER BY a.date_debut DESC LIMIT 100",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for ['Actif - Hors engagement']",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          "Actif - Hors engagement"
+        ]
+      ],
+      "actual_rows": [
+        [
+          16,
+          "Essentiel 5GB",
+          "Actif - Hors engagement",
+          "2024-10-11",
+          "2025-10-06",
+          12
+        ]
+      ]
+    },
+    {
+      "id": "both-15",
+      "type": "both",
+      "question": "Quel est le montant de ma facture de novembre et comment la consulter en ligne ?",
+      "customer_id": 7,
+      "reference_sql": "SELECT montant FROM factures WHERE client_id = 7 AND mois = '2025-11'",
+      "generated_sql": "SELECT facture_id, mois, montant, statut_paiement, date_echeance, date_paiement FROM (SELECT * FROM factures WHERE client_id = 7) AS factures WHERE mois LIKE '%-11' ORDER BY mois DESC LIMIT 1",
+      "correct_strict": false,
+      "correct_relaxed": true,
+      "error": null,
+      "detail_strict": "no matching row for [9.99]",
+      "detail_relaxed": "",
+      "expected_rows": [
+        [
+          9.99
+        ]
+      ],
+      "actual_rows": [
+        [
+          7,
+          "2025-11",
+          9.99,
+          "En attente",
+          "2025-12-15",
+          null
+        ]
+      ]
+    }
+  ]
+}

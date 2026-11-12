@@ -1,0 +1,13 @@
+"""Interface the agents need from the MCP client, so tests can pass a small fake."""
+
+from typing import Any, Protocol
+
+from common.contracts import ActionRequest, FaqPassage, QueryResult
+
+
+class ToolClient(Protocol):
+    async def search_faq(self, query: str, k: int = 3) -> list[FaqPassage]: ...
+
+    async def query_data(self, question: str) -> QueryResult: ...
+
+    async def propose_action(self, tool: str, arguments: dict[str, Any]) -> ActionRequest: ...

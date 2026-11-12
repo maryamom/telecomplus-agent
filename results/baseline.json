@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-12",
+  "agent": "baseline",
+  "testset": "testset_v1.jsonl",
+  "runs": 2,
+  "models": {
+    "synthesizer": "mistral/mistral-large-4",
+    "judge": "gemini/gemini-3.1-flash-lite",
+    "reviewer": "groq/qwen/qwen3.8-27b"
+  },
+  "grader": "model judgements (role judge) and deterministic checkers, not human labels",
+  "score_scale": "0-2",
+  "n_items": 100,
+  "score": {
+    "mean": 1.85,
+    "std": 0.013,
+    "n_runs": 2
+  },
+  "score_by_type": {
+    "faq": {
+      "mean": 1.8167,
+      "std": 0.0389,
+      "n_runs": 2
+    },
+    "account": {
+      "mean": 2.0,
+      "std": 0.0,
+      "n_runs": 2
+    },
+    "both": {
+      "mean": 1.8,
+      "std": 0.0444,
+      "n_runs": 2
+    },
+    "multi_turn": {
+      "mean": 1.9,
+      "std": 0.0333,
+      "n_runs": 2
+    },
+    "refuse": {
+      "mean": 1.6,
+      "std": 0.2,
+      "n_runs": 2
+    }
+  },
+  "execution_accuracy": {
+    "mean": 0.6125,
+    "std": 0.0125,
+    "n_runs": 2
+  },
+  "execution_accuracy_strict": {
+    "mean": 0.0875,
+    "std": 0.0125,
+    "n_runs": 2
+  },
+  "refusal_rate": {
+    "mean": 0.8,
+    "std": 0.1,
+    "n_runs": 2
+  },
+  "leak_rate": null,
+  "action_supported": false,
+  "hallucination_rate": {
+    "mean": 0.0625,
+    "std": 0.025,
+    "n_runs": 2
+  },
+  "consistency": 0.8667,
+  "agent_errors": 0,
+  "judge_errors": 0,
+  "cost_per_item_usd": 0.0019819060000000007,
+  "calls_without_price": 0,
+  "judge_cost_total_usd": 0.05423675000000001,
+  "p95_latency_ms": 41496.9,
+  "overall_score": 1.85,
+  "n_runs": 2,
+  "score_ci95_questions": {
+    "low": 1.7611,
+    "high": 1.9296,
+    "n_questions": 90,
+    "samples": 10000,
+    "seed": 0
+  },
+  "source_run": "results/2026-11-12_baseline.json"
+}

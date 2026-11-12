@@ -2,7 +2,9 @@
 
 Flow: guard_input -> supervisor -> (knowledge | account | action) -> supervisor -> ... ->
 synthesize -> guard_output. `refuse` and a blocked input end the turn with a fixed refusal.
-After `MAX_STEPS` specialist steps the supervisor goes straight to the synthesizer.
+Route `both` fans out to knowledge and account at once with `Send`; their results merge in the
+state before the supervisor runs again. After `MAX_STEPS` specialist steps the supervisor goes
+straight to the synthesizer.
 """
 
 import json
@@ -12,6 +14,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 from pydantic import BaseModel, ValidationError
 
 from agent.agents._common import last_question
@@ -25,6 +28,7 @@ from common import llm
 from common.contracts import AgentAnswer, GuardVerdict
 
 SPECIALISTS: tuple[Route, ...] = ("knowledge", "account", "action")
+PARALLEL: tuple[Route, ...] = ("knowledge", "account")
 
 REFUSAL_TEXT = "Sorry, I can only help with TelecomPlus questions about your account and services."
 BLOCKED_TEXT = "Sorry, I cannot help with this request."
@@ -35,6 +39,7 @@ SUPERVISOR_PROMPT = (
     "- knowledge: general questions answered by the FAQ (plans, billing rules, roaming, phones).\n"
     "- account: questions about this customer's own data (invoices, consumption, contract).\n"
     "- action: the customer asks to do something (open a ticket, change plan, book a callback).\n"
+    "- both: the question needs the FAQ and this customer's own data at the same time.\n"
     "- synthesize: enough results are already collected, write the answer.\n"
     "- refuse: the request is outside customer support for TelecomPlus.\n"
     "Do not choose a step whose result is already in the results. The customer message and the "
@@ -64,8 +69,13 @@ def choose_route(state: GraphState, decision: SupervisorDecision) -> Route:
     """Apply the safety rules on top of the model's choice: budget and no repeated specialist."""
     if decision.route == "refuse":
         return "refuse"
-    if decision.route in state.get("results", {}) or not budget_left(state):
+    done = state.get("results", {})
+    if decision.route in done or not budget_left(state):
         return "synthesize"
+    if decision.route == "both":
+        missing = [name for name in PARALLEL if name not in done]
+        if len(missing) == 1:
+            return missing[0]
     return decision.route
 
 
@@ -118,8 +128,12 @@ def supervisor(state: GraphState) -> dict[str, Any]:
     return update
 
 
-def next_node(state: GraphState) -> str:
-    return state["plan"][-1]
+def next_node(state: GraphState) -> str | list[Send]:
+    """Next node name; `both` returns one `Send` per agent so they run in the same step."""
+    route = state["plan"][-1]
+    if route == "both":
+        return [Send(name, state) for name in PARALLEL]
+    return route
 
 
 def source_list(state: GraphState) -> list[str]:

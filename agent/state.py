@@ -8,7 +8,7 @@ from langgraph.graph.message import add_messages
 
 from common.contracts import ActionRequest, AgentAnswer, Session
 
-Route = Literal["knowledge", "account", "action", "synthesize", "refuse"]
+Route = Literal["knowledge", "account", "action", "both", "synthesize", "refuse"]
 
 MAX_STEPS = 6
 

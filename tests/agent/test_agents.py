@@ -11,6 +11,21 @@ from agent.state import GraphState, initial_state
 from common.contracts import ActionRequest, FaqPassage, QueryResult, Session
 from tests.conftest import FakeLLM
 
+SERVER_SCHEMAS: dict[str, dict[str, Any]] = {
+    "create_ticket": {
+        "properties": {
+            "category": {"enum": ["billing", "technical", "contract", "other"]},
+            "description": {"type": "string"},
+        },
+        "required": ["category", "description"],
+    },
+    "request_plan_change": {
+        "properties": {"plan_id": {"type": "integer"}},
+        "required": ["plan_id"],
+    },
+    "schedule_callback": {"properties": {"slot": {"type": "string"}}, "required": ["slot"]},
+}
+
 
 class FakeClient:
     def __init__(self, fail: bool = False) -> None:
@@ -36,6 +51,9 @@ class FakeClient:
         if self.fail:
             raise MCPToolError(f"{tool} failed: down")
         return ActionRequest(id="a1", tool=tool, args=arguments)
+
+    async def tool_schemas(self) -> dict[str, dict[str, Any]]:
+        return SERVER_SCHEMAS
 
     async def execute_action(self, action_id: str) -> ActionRequest:
         self.calls.append(("execute_action", action_id))

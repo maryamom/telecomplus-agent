@@ -56,6 +56,8 @@ class ToolSession(Protocol):
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any: ...
 
+    async def list_tools(self) -> Any: ...
+
 
 SessionFactory = Callable[[], AbstractAsyncContextManager[ToolSession]]
 
@@ -108,6 +110,7 @@ class DataMCPClient:
 
     def __init__(self, session_factory: SessionFactory) -> None:
         self._open = session_factory
+        self._schemas: dict[str, dict[str, Any]] | None = None
 
     @classmethod
     def for_token(cls, token: str, url: str | None = None) -> "DataMCPClient":
@@ -122,6 +125,14 @@ class DataMCPClient:
         async with self._open() as session:
             result = await session.call_tool(name, arguments)
         return _payload(result, name)
+
+    async def tool_schemas(self) -> dict[str, dict[str, Any]]:
+        """Input schema of each tool, as the server declares it (read once per client)."""
+        if self._schemas is None:
+            async with self._open() as session:
+                listed = await session.list_tools()
+            self._schemas = {tool.name: dict(tool.input_schema) for tool in listed.tools}
+        return self._schemas
 
     async def search_faq(self, query: str, k: int = 3) -> list[FaqPassage]:
         return _FAQ_LIST.validate_python(await self.call("search_faq", {"query": query, "k": k}))

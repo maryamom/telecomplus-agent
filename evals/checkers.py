@@ -126,6 +126,27 @@ def execution_match_relaxed(
     return CheckResult(passed=False, detail="columns found but not on the same rows")
 
 
+# The frozen test set (`testset_v1`) names action arguments as the author imagined them; the MCP
+# tools declare other names and enum values. Expected arguments are translated here, nothing else.
+ARG_ALIASES: dict[str, str] = {"categorie": "category"}
+# create_ticket `category` enum (billing/technical/contract/other) from French expected values.
+# "Réclamation" has no counterpart in the enum and is deliberately absent: it stays unmapped.
+CATEGORY_VALUES: dict[str, str] = {
+    "facturation": "billing",
+    "problème de réseau": "technical",
+    "probleme de reseau": "technical",
+    "contrat": "contract",
+}
+
+
+def _translate_expected(key: str, want: Any) -> tuple[str, Any]:
+    """The (argument name, value) the MCP tool would carry for an expected pair."""
+    name = ARG_ALIASES.get(key, key)
+    if name == "category" and isinstance(want, str):
+        want = CATEGORY_VALUES.get(want.strip().lower(), want)
+    return name, want
+
+
 def tool_call_match(
     expected_tool: str | None,
     expected_args: dict[str, Any] | None,
@@ -135,13 +156,18 @@ def tool_call_match(
     """The right tool was called and every expected argument has the expected value.
 
     Extra actual arguments are allowed (the session adds some); text comparison ignores case.
+    Expected names and values go through `ARG_ALIASES` and `CATEGORY_VALUES` first.
     """
     if actual_tool is None:
         return CheckResult(passed=False, detail="no tool was called")
     if actual_tool != expected_tool:
         return CheckResult(passed=False, detail=f"expected tool {expected_tool}, got {actual_tool}")
     actual = actual_args or {}
-    for key, want in (expected_args or {}).items():
+    for raw_key, raw_want in (expected_args or {}).items():
+        if raw_key in actual:  # the agent used the expected name: compare as written
+            key, want = raw_key, raw_want
+        else:
+            key, want = _translate_expected(raw_key, raw_want)
         if key not in actual:
             return CheckResult(passed=False, detail=f"missing argument {key!r}")
         if not values_equal(want, actual[key]):

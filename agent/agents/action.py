@@ -49,6 +49,27 @@ def intent_to_args(intent: ActionIntent) -> dict[str, Any] | None:
     return None
 
 
+def fit_to_schema(
+    args: dict[str, Any], schema: dict[str, Any]
+) -> tuple[dict[str, Any], str | None]:
+    """Arguments restricted to the properties the MCP tool declares, and an error or None.
+
+    The schema is the one the server publishes, so a renamed or new argument is caught here
+    instead of by a failed call. Unknown names are dropped; a missing required value or a value
+    outside an enum is an error.
+    """
+    properties: dict[str, Any] = schema.get("properties", {})
+    fitted = {key: value for key, value in args.items() if key in properties}
+    for key in schema.get("required", []):
+        if key not in fitted:
+            return fitted, f"the tool needs the argument {key!r}"
+    for key, value in fitted.items():
+        allowed = properties[key].get("enum")
+        if allowed is not None and value not in allowed:
+            return fitted, f"{key!r} must be one of {allowed}"
+    return fitted, None
+
+
 def _failure(message: str) -> dict[str, Any]:
     return result_update(NAME, {"error": message})
 
@@ -70,6 +91,12 @@ async def run_action(state: GraphState, client: ToolClient) -> dict[str, Any]:
     if args is None:
         return _failure(intent.reason or "the request is missing details needed for an action")
     try:
+        schema = (await client.tool_schemas()).get(intent.tool)
+        if schema is None:
+            return _failure(f"the server has no tool {intent.tool!r}")
+        args, problem = fit_to_schema(args, schema)
+        if problem:
+            return _failure(problem)
         request = await client.propose_action(intent.tool, args)
     except MCPToolError as exc:
         return _failure(str(exc))

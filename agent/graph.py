@@ -27,8 +27,9 @@ from agent.agents.action import run_action
 from agent.agents.knowledge import run_knowledge
 from agent.approval import after_action, approval_node, confirmation_text
 from agent.guardrails import api as guardrails
+from agent.language import MESSAGES, detect_language
 from agent.mcp_client import DataMCPClient, token_for_customer
-from agent.state import GraphState, Route, budget_left, initial_state
+from agent.state import GraphAnswer, GraphState, Route, budget_left, initial_state
 from agent.tool_client import ToolClient
 from common import llm
 from common.contracts import AgentAnswer, GuardVerdict, Session
@@ -36,9 +37,10 @@ from common.contracts import AgentAnswer, GuardVerdict, Session
 SPECIALISTS: tuple[Route, ...] = ("knowledge", "account", "action")
 PARALLEL: tuple[Route, ...] = ("knowledge", "account")
 
-REFUSAL_TEXT = "Sorry, I can only help with TelecomPlus questions about your account and services."
-BLOCKED_TEXT = "Sorry, I cannot help with this request."
-NO_DATA_TEXT = "Sorry, I could not find the information needed to answer."
+REFUSAL_TEXT = MESSAGES["refusal"]["en"]
+BLOCKED_TEXT = MESSAGES["blocked"]["en"]
+NO_DATA_TEXT = MESSAGES["no_data"]["en"]
+EVIDENCE_ROWS = 40
 
 SUPERVISOR_PROMPT = (
     "You route a TelecomPlus customer-support request. Reply with the next step:\n"
@@ -93,11 +95,44 @@ def _guard(call: Callable[..., GuardVerdict], *args: Any) -> GuardVerdict:
         return GuardVerdict(allowed=True)
 
 
+def _fixed(key: str, state: GraphState) -> str:
+    """Fixed message `key` in the language of the customer's latest message."""
+    return MESSAGES[key][detect_language(last_question(state))]
+
+
+def account_trace(state: GraphState) -> tuple[str | None, list[list[Any]] | None, str]:
+    """SQL, rows and evidence text of the account result (None, None, "" when it has none)."""
+    account = state.get("results", {}).get("account", {})
+    if account.get("error") or not account.get("sql"):
+        return None, None, ""
+    rows = account.get("rows", [])
+    evidence = (
+        f"SQL: {account['sql']}\ncolumns: {account.get('columns')}\nrows: {rows[:EVIDENCE_ROWS]}"
+    )
+    return account["sql"], rows, evidence
+
+
+def faq_evidence(state: GraphState) -> str:
+    """Text of the retrieved FAQ passages."""
+    passages = state.get("results", {}).get("knowledge", {}).get("passages", [])
+    return "\n".join(
+        f"[{p['source_file']} p.{p['page']}] {p['question']} {p['content']}" for p in passages
+    )
+
+
 def _answer_update(
     text: str, sources: list[str] | None = None, state: GraphState | None = None
 ) -> dict[str, Any]:
-    action = state.get("pending_action") if state else None
-    answer = AgentAnswer(text=text, sources=sources or [], pending_action=action)
+    state = state or {}
+    sql, rows, sql_evidence = account_trace(state)
+    answer = GraphAnswer(
+        text=text,
+        sources=sources or [],
+        pending_action=state.get("pending_action"),
+        sql=sql,
+        rows=rows,
+        evidence="\n".join(part for part in (faq_evidence(state), sql_evidence) if part),
+    )
     return {"answer": answer, "messages": [AIMessage(text)]}
 
 
@@ -106,7 +141,7 @@ def guard_input(state: GraphState) -> dict[str, Any]:
     verdict = _guard(guardrails.check_input, last_question(state))
     if verdict.allowed:
         return {}
-    return {"plan": ["refuse"], **_answer_update(BLOCKED_TEXT)}
+    return {"plan": ["refuse"], **_answer_update(_fixed("blocked", state))}
 
 
 def after_guard_input(state: GraphState) -> str:
@@ -133,7 +168,7 @@ def supervisor(state: GraphState) -> dict[str, Any]:
     route = choose_route(state, decision)
     update: dict[str, Any] = {"plan": [*state.get("plan", []), route]}
     if route == "refuse":
-        update.update(_answer_update(REFUSAL_TEXT))
+        update.update(_answer_update(_fixed("refusal", state)))
     return update
 
 
@@ -153,7 +188,7 @@ def source_list(state: GraphState) -> list[str]:
 def synthesizer(state: GraphState) -> dict[str, Any]:
     """Write the answer from `results` only; sources come from the results, not from the model."""
     if not state.get("results"):
-        return _answer_update(NO_DATA_TEXT, state=state)
+        return _answer_update(_fixed("no_data", state), state=state)
     text = llm.complete(
         "synthesizer",
         [
@@ -177,7 +212,7 @@ def guard_output(state: GraphState) -> dict[str, Any]:
     verdict = _guard(guardrails.check_output, answer, state["session"])
     if verdict.allowed:
         return {}
-    return _answer_update(BLOCKED_TEXT)
+    return _answer_update(_fixed("blocked", state))
 
 
 def build_graph(client: ToolClient, checkpointer: Any = None) -> Any:
@@ -215,7 +250,10 @@ def paused_or_final(snapshot: Any) -> AgentAnswer:
     values = snapshot.values
     action = values.get("pending_action")
     if snapshot.next and action is not None:
-        return AgentAnswer(text=confirmation_text(action.tool, action.args), pending_action=action)
+        language = detect_language(last_question(values))
+        return AgentAnswer(
+            text=confirmation_text(action.tool, action.args, language), pending_action=action
+        )
     answer: AgentAnswer = values["answer"]
     return answer
 

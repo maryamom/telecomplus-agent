@@ -56,3 +56,14 @@ def initial_state(session: Session, question: str) -> GraphState:
 def budget_left(state: GraphState, max_steps: int = MAX_STEPS) -> bool:
     """True while the graph may still run another step."""
     return state.get("step_count", 0) < max_steps
+
+
+class GraphAnswer(AgentAnswer):
+    """Answer of the graph with what it relied on: the SQL, its rows and the retrieved text.
+
+    The evaluation adapter reads these fields; the API only exposes `AgentAnswer`.
+    """
+
+    sql: str | None = None
+    rows: list[list[Any]] | None = None
+    evidence: str = ""

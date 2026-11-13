@@ -9,6 +9,7 @@ from typing import Any
 
 from langgraph.types import interrupt
 
+from agent.language import MESSAGES, Language
 from agent.mcp_client import MCPToolError
 from agent.state import GraphState
 from agent.tool_client import ToolClient
@@ -17,10 +18,10 @@ CONFIRM = "confirm"
 REJECT = "reject"
 
 
-def confirmation_text(tool: str, args: dict[str, Any]) -> str:
+def confirmation_text(tool: str, args: dict[str, Any], language: Language = "en") -> str:
     """Fixed message shown to the customer while an action waits."""
     detail = ", ".join(f"{key}={value}" for key, value in sorted(args.items()))
-    return f"Please confirm this action: {tool}({detail})."
+    return MESSAGES["confirm"][language].format(action=f"{tool}({detail})")
 
 
 async def approval_node(state: GraphState, client: ToolClient) -> dict[str, Any]:

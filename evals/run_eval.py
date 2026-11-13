@@ -639,9 +639,14 @@ def graph_agent() -> AgentFn:
         refused = not guardrails.check_input(item.turns[-1]).allowed
         reply = graph.answer_turns(list(item.turns), session)
         action = reply.pending_action
+        # A paused turn returns a plain AgentAnswer; only a final GraphAnswer carries these.
+        sql = getattr(reply, "sql", None)
+        rows = getattr(reply, "rows", None)
         return Outcome(
             text=reply.text,
-            sources=reply.sources,
+            sources=[*reply.sources, *([f"SQL: {sql}"] if sql else [])],
+            rows=[[_jsonable(v) for v in row] for row in rows] if rows else None,
+            evidence=getattr(reply, "evidence", ""),
             tool=action.tool if action else None,
             tool_args=action.args if action else None,
             refused=refused,

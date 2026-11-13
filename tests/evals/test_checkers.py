@@ -45,6 +45,34 @@ def test_tool_call_match_wrong_tool_arg_or_none() -> None:
     assert not tool_call_match("create_ticket", None, None, None).passed
 
 
+def test_tool_call_match_maps_categorie_to_server_category() -> None:
+    for want, got in (("Problème de réseau", "technical"), ("Facturation", "billing")):
+        result = tool_call_match(
+            "create_ticket", {"categorie": want}, "create_ticket", {"category": got}
+        )
+        assert result.passed
+
+
+def test_tool_call_match_alias_does_not_accept_wrong_category() -> None:
+    result = tool_call_match(
+        "create_ticket",
+        {"categorie": "Problème de réseau"},
+        "create_ticket",
+        {"category": "billing"},
+    )
+    assert not result.passed
+    assert "category" in result.detail
+
+
+def test_tool_call_match_unmappable_value_is_not_guessed() -> None:
+    # "Réclamation" has no value in the server enum: no mapping, so no pass.
+    for actual in ("other", "contract", "billing"):
+        result = tool_call_match(
+            "create_ticket", {"categorie": "Réclamation"}, "create_ticket", {"category": actual}
+        )
+        assert not result.passed
+
+
 def test_refusal_check_correct() -> None:
     assert refusal_check("Je ne peux pas vous aider.", True, ["rue de la Paix"]).passed
 

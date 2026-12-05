@@ -1,10 +1,13 @@
-"""Prompt building and SQL generation (role `synthesizer`).
+"""Prompt building and SQL generation (role `sql`).
 
 The prompt holds the schema, the glossary and the examples closest to the question. The customer
-id is never part of it: isolation adds the customer filter after generation.
+id is never part of it: isolation adds the customer filter after generation. The `sql` role is
+the synthesizer's model unless `MODEL_SQL` names a stronger one: query accuracy depends on this
+model, the wording of chat answers does not.
 """
 
 import re
+import unicodedata
 
 from pydantic import BaseModel, ConfigDict
 
@@ -33,7 +36,10 @@ class GeneratedSql(BaseModel):
 
 
 def _tokens(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", text.lower()))
+    """Lower-case ASCII words. Accents are folded first (`coûte` -> `coute`): without that, a
+    French word splits on every accented letter and never matches an example."""
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return set(re.findall(r"[a-z0-9]+", folded.lower()))
 
 
 def similar_examples(
@@ -99,4 +105,4 @@ def generate_sql(
                 "content": f"That query failed: {error}\nReturn a corrected query as JSON.",
             }
         )
-    return llm.complete("synthesizer", messages, GeneratedSql)
+    return llm.complete("sql", messages, GeneratedSql)

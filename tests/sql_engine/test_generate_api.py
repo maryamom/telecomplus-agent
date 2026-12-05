@@ -1,3 +1,5 @@
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -7,8 +9,8 @@ import yaml
 from common.contracts import Session
 from common.settings import get_settings
 from sql_engine.api import MAX_RETRIES, run_pipeline
-from sql_engine.context import parse_context
-from sql_engine.execute import ExecutionError, execute_sql
+from sql_engine.context import ExampleContext, parse_context
+from sql_engine.execute import ExecutionError, execute_sql, json_native
 from sql_engine.generate import GeneratedSql, build_system_prompt, similar_examples
 from tests.conftest import FakeLLM
 
@@ -73,6 +75,27 @@ def test_similar_examples_ranks_by_shared_words() -> None:
     best = similar_examples("amount of my last invoice", ctx.examples, k=1)
     assert best[0].question == "What is my last invoice amount?"
     assert len(similar_examples("anything", ctx.examples)) == 3
+
+
+def test_similar_examples_folds_accents() -> None:
+    examples = [
+        ExampleContext(question="Quelles sont mes factures de mars ?", sql="SELECT 'mars'"),
+        ExampleContext(question="Quelles sont mes factures impayées ?", sql="SELECT 'impayees'"),
+    ]
+    # Typed without the accent, the word must still reach the accented example (a tie would
+    # keep file order and pick the first one).
+    assert similar_examples("impayees", examples, k=1)[0].sql == "SELECT 'impayees'"
+    # With the accent it is one word, not the fragments "impay" and "es".
+    assert similar_examples("impayées", examples, k=1)[0].sql == "SELECT 'impayees'"
+
+
+def test_json_native_keeps_numbers_and_flattens_dates() -> None:
+    assert json_native(Decimal("34.99")) == 34.99
+    assert isinstance(json_native(Decimal("34.99")), float)
+    assert json_native(date(2025, 11, 1)) == "2025-11-01"
+    assert json_native(None) is None
+    assert json_native("Actif - Engagé") == "Actif - Engagé"
+    assert json_native(True) is True
 
 
 def test_prompt_content_and_no_pii_samples() -> None:

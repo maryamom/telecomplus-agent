@@ -148,10 +148,30 @@ def test_provider_of_handles_nested_model_names() -> None:
     assert llm.provider_of("groq/openai/gpt-oss-120b") == "groq"
 
 
-@pytest.mark.parametrize("model", ["gpt-4", "openai/gpt-4"])
+@pytest.mark.parametrize("model", ["gpt-4", "cohere/command-r", "anthropic/claude-3"])
 def test_provider_of_rejects_unknown_provider(model: str) -> None:
     with pytest.raises(ValueError, match="unknown provider"):
         llm.provider_of(model)
+
+
+def test_provider_of_accepts_openai() -> None:
+    assert llm.provider_of("openai/gpt-6-luna") == "openai"
+
+
+def test_sql_role_falls_back_to_the_synthesizer_model() -> None:
+    settings = Settings(_env_file=None, model_synthesizer="openai/gpt-6-luna", model_sql="")
+
+    assert llm.model_for("sql", settings) == "openai/gpt-6-luna"
+
+
+def test_sql_role_uses_its_own_model_when_set() -> None:
+    settings = Settings(
+        _env_file=None,
+        model_synthesizer="openai/gpt-6-luna",
+        model_sql="mistral/mistral-medium-latest",
+    )
+
+    assert llm.model_for("sql", settings) == "mistral/mistral-medium-latest"
 
 
 def test_calls_use_the_configured_timeout(
@@ -533,7 +553,7 @@ def test_fake_llm_works_through_a_direct_import(fake_llm: FakeLLM) -> None:
 
 
 @pytest.mark.llm
-@pytest.mark.parametrize("role", ["router", "synthesizer", "judge", "reviewer"])
+@pytest.mark.parametrize("role", ["router", "synthesizer", "sql", "judge", "reviewer"])
 def test_real_provider_answers_for_role(role: llm.ChatRole) -> None:
     assert llm.complete(role, [{"role": "user", "content": "Reply with: ok"}])
 

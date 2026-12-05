@@ -29,7 +29,7 @@ import litellm
 from langfuse import Langfuse
 from litellm.exceptions import RateLimitError
 
-ChatRole = Literal["router", "synthesizer", "judge", "reviewer"]
+ChatRole = Literal["router", "synthesizer", "sql", "judge", "reviewer"]
 
 T = TypeVar("T", bound=BaseModel)
 R = TypeVar("R")
@@ -155,9 +155,15 @@ def provider_of(model: str) -> str:
 
 
 def model_for(role: ChatRole, settings: Settings) -> str:
-    """Return the model of a chat role. Graders must not share the synthesizer's provider."""
+    """Return the model of a chat role. Graders must not share the synthesizer's provider.
+
+    `sql` (text-to-SQL) has its own model so query generation can use a stronger model than
+    the one writing chat answers; when `MODEL_SQL` is unset it is the synthesizer's model.
+    """
     if role not in get_args(ChatRole):
         raise ValueError(f"unknown chat role {role!r}, expected one of {get_args(ChatRole)}")
+    if role == "sql":
+        return settings.model_sql or settings.model_synthesizer
     model: str = getattr(settings, f"model_{role}")
     if role in ("judge", "reviewer") and provider_of(model) == provider_of(
         settings.model_synthesizer

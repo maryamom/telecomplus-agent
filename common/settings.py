@@ -29,6 +29,9 @@ class Settings(BaseSettings):
 
     model_router: str = "mistral/mistral-small-latest"
     model_synthesizer: str = "mistral/mistral-large-latest"
+    # Text-to-SQL generation. Empty: the synthesizer's model. Set it to give SQL a stronger model
+    # than the one writing chat answers (query accuracy depends on it more than wording does).
+    model_sql: str = ""
     model_judge: str = "groq/openai/gpt-oss-120b"
     model_reviewer: str = "gemini/gemini-flash-latest"
     model_embedding: str = "mistral/mistral-embed"

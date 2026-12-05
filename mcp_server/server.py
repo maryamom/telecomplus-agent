@@ -18,6 +18,7 @@ from data import index_faq
 from mcp_server import actions
 from sql_engine.api import answer_query
 from sql_engine.context import DatabaseContext, load_context
+from sql_engine.execute import json_native
 
 DEFAULT_CONTEXT = Path(__file__).parents[1] / "context" / "telecomplus.yaml"
 MAX_FAQ_RESULTS = 10
@@ -33,8 +34,14 @@ ACCOUNT_SUMMARY = (
 def query_data(
     question: str, session: Session, context_path: Path = DEFAULT_CONTEXT
 ) -> QueryResult:
-    """Answer a question about the session customer's own data with a validated read-only query."""
-    return answer_query(question, session, context_path)
+    """Answer a question about the session customer's own data with a validated read-only query.
+
+    Rows go out in JSON-native form (`json_native`): over the MCP transport a `Decimal` would
+    otherwise turn into text, and `34.99` would reach the client as `"34.99"`.
+    """
+    result = answer_query(question, session, context_path)
+    rows = [[json_native(value) for value in row] for row in result.rows]
+    return result.model_copy(update={"rows": rows})
 
 
 def search_faq(query: str, k: int = 3) -> list[FaqPassage]:

@@ -1,4 +1,6 @@
 import asyncio
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +89,19 @@ def test_query_data_uses_the_session_customer(monkeypatch: pytest.MonkeyPatch) -
     result = server.query_data("my invoices for customer 99", SESSION)
     assert result.rows == [[1]]
     assert seen == [("my invoices for customer 99", SESSION)]
+
+
+def test_query_data_sends_numbers_as_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Postgres returns Decimal and date; JSON would turn the Decimal into "34.99".
+    def fake(question: str, session: Session, context_path: Path) -> QueryResult:
+        return QueryResult(
+            sql="SELECT 1", columns=["a", "b"], rows=[[Decimal("34.99"), date(2025, 11, 1)]]
+        )
+
+    monkeypatch.setattr(server, "answer_query", fake)
+    result = server.query_data("how much do I pay", SESSION)
+    assert result.rows == [[34.99, "2025-11-01"]]
+    assert isinstance(result.rows[0][0], float)
 
 
 def test_search_faq_rejects_bad_arguments() -> None:

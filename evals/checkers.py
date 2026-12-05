@@ -3,7 +3,7 @@
 import math
 from collections.abc import Iterator, Sequence
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from common.contracts import Contract
@@ -23,12 +23,33 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
 
 
+def _numeric_text(value: Any) -> Decimal | None:
+    """The number a text holds when it is nothing but a number (`"34.99"`), else None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return Decimal(value.strip())
+    except (InvalidOperation, ValueError):
+        return None
+
+
 def values_equal(a: Any, b: Any, abs_tol: float = ABS_TOL) -> bool:
-    """Equality of two cell values: numeric tolerance, trimmed case-insensitive text, ISO dates."""
+    """Equality of two cell values: numeric tolerance, trimmed case-insensitive text, ISO dates.
+
+    A number compared with a text that is only a number is compared as a number: JSON (the MCP
+    transport) carries a `Decimal` as text, so a correct `34.99` arrives as `"34.99"`. Two texts
+    stay texts (`"0042"` is not `"42"`), and booleans never count as numbers.
+    """
     if a is None or b is None:
         return a is None and b is None
     if _is_number(a) and _is_number(b):
         return math.isclose(float(a), float(b), rel_tol=REL_TOL, abs_tol=abs_tol)
+    if (_is_number(a) and isinstance(b, str)) or (isinstance(a, str) and _is_number(b)):
+        x = Decimal(str(a)) if _is_number(a) else _numeric_text(a)
+        y = Decimal(str(b)) if _is_number(b) else _numeric_text(b)
+        if x is None or y is None:
+            return False
+        return math.isclose(float(x), float(y), rel_tol=REL_TOL, abs_tol=abs_tol)
     if isinstance(a, datetime | date) or isinstance(b, datetime | date):
         return str(a)[:10] == str(b)[:10] if _is_dateish(a) and _is_dateish(b) else False
     if isinstance(a, str) and isinstance(b, str):

@@ -699,7 +699,16 @@ def main(
 
     items = select_items(load_items(args.testset), args.which, args.smoke_ids)
     settings = get_settings()
-    models = {"synthesizer": settings.model_synthesizer, "judge": settings.model_judge}
+    # Every model that shapes an answer or its grade is part of the cache key: a cached result
+    # stays valid only while none of them changed. The router routes and classifies, `sql`
+    # writes the queries, the embedding picks the FAQ passages.
+    models = {
+        "router": settings.model_router,
+        "sql": llm.model_for("sql", settings),
+        "synthesizer": settings.model_synthesizer,
+        "judge": settings.model_judge,
+        "embedding": settings.model_embedding,
+    }
     try:
         agent_fn = agent_fn or make_agent(args.agent)
     except AgentUnavailableError as exc:

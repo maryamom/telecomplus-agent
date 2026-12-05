@@ -34,7 +34,7 @@ ChatRole = Literal["router", "synthesizer", "judge", "reviewer"]
 T = TypeVar("T", bound=BaseModel)
 R = TypeVar("R")
 
-PROVIDERS = ("mistral", "groq", "gemini")
+PROVIDERS = ("mistral", "groq", "gemini", "openai")
 EMBEDDING_ROLE = "embedding"
 WINDOW_SECONDS = 60.0
 # Retries belong to this module only: SDK retries would skip the requests-per-minute cap.

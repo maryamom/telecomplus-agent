@@ -36,11 +36,13 @@ class Settings(BaseSettings):
     mistral_api_key: str = Field(default="", repr=False)
     groq_api_key: str = Field(default="", repr=False)
     gemini_api_key: str = Field(default="", repr=False)
+    openai_api_key: str = Field(default="", repr=False)
 
     # Requests per minute allowed by each provider, kept below the free-tier limits.
     mistral_rpm: int = Field(default=30, gt=0)
     groq_rpm: int = Field(default=30, gt=0)
     gemini_rpm: int = Field(default=10, gt=0)
+    openai_rpm: int = Field(default=60, gt=0)
 
     # Defaults wait about two minutes in total, longer than a per-minute limit window.
     llm_max_retries: int = Field(default=6, ge=0)

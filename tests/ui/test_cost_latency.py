@@ -49,20 +49,76 @@ def test_build_report_without_usable_traces_fails() -> None:
         build_report([trace(None, None)])
 
 
-def test_fetch_traces_follows_pages() -> None:
+def obs(
+    trace_id: str, start: str, end: str | None, cost: float | None, tags: list[str]
+) -> dict[str, Any]:
+    return {
+        "traceId": trace_id,
+        "startTime": start,
+        "endTime": end,
+        "totalCost": cost,
+        "tags": tags,
+    }
+
+
+def test_fetch_traces_rebuilds_traces_from_v2_observations() -> None:
     seen: list[httpx.Request] = []
+    pages = {
+        None: {
+            "data": [
+                obs("t1", "2026-12-06T10:00:00Z", "2026-12-06T10:00:01Z", 0.001, ["qtype:faq"]),
+                obs("t2", "2026-12-06T11:00:00Z", "2026-12-06T11:00:04Z", 0.004, ["qtype:sql"]),
+            ],
+            "meta": {"cursor": "c1"},
+        },
+        "c1": {"data": [], "meta": {"cursor": "c2"}},  # an empty page that still has a cursor
+        "c2": {
+            "data": [
+                obs("t1", "2026-12-06T10:00:01Z", "2026-12-06T10:00:03Z", 0.002, ["qtype:faq"])
+            ],
+            "meta": {},
+        },
+    }
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        page = int(request.url.params["page"])
-        body = {"data": [trace(page, 0.0)], "meta": {"page": page, "totalPages": 2}}
-        return httpx.Response(200, json=body)
+        return httpx.Response(200, json=pages[request.url.params.get("cursor")])
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    traces = fetch_traces(make_settings(), "2026-11-12T00:00:00Z", tag="run:1", client=client)
-    assert [t["latency"] for t in traces] == [1, 2]
-    assert seen[0].url.params["tags"] == "run:1"
+    traces = fetch_traces(
+        make_settings(), "2026-12-06T00:00:00Z", "2026-12-07T00:00:00Z", client=client
+    )
+    by_id = {t["id"]: t for t in traces}
+    assert by_id["t1"]["latency"] == pytest.approx(3.0)
+    assert by_id["t1"]["totalCost"] == pytest.approx(0.003)
+    assert by_id["t2"]["tags"] == ["qtype:sql"]
+    assert len(seen) == 3
+    assert seen[0].url.path == "/api/public/v2/observations"
+    assert seen[0].url.params["fromStartTime"] == "2026-12-06T00:00:00Z"
+    assert "usage" in seen[0].url.params["fields"].split(",")
     assert seen[0].headers["authorization"].startswith("Basic ")
+
+
+def test_fetch_traces_keeps_only_the_tag() -> None:
+    body = {
+        "data": [
+            obs("t1", "2026-12-06T10:00:00Z", "2026-12-06T10:00:01Z", 0.001, ["run:1"]),
+            obs("t2", "2026-12-06T10:00:00Z", "2026-12-06T10:00:01Z", 0.001, ["run:2"]),
+        ],
+        "meta": {},
+    }
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)))
+    traces = fetch_traces(make_settings(), "2026-12-06", tag="run:1", client=client)
+    assert [t["id"] for t in traces] == ["t1"]
+
+
+def test_trace_without_cost_or_valid_time_is_skipped() -> None:
+    from scripts.cost_latency import trace_from_observations
+
+    rebuilt = trace_from_observations([obs("t", "not-a-date", None, None, [])])
+    assert rebuilt["totalCost"] is None and rebuilt["latency"] is None
+    report = build_report([rebuilt, trace(1.0, 0.01)])
+    assert report["n_skipped"] == 1 and report["n_requests"] == 1
 
 
 def test_fetch_traces_without_keys_fails() -> None:

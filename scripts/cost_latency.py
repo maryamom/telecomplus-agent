@@ -3,10 +3,11 @@
 Usage: `uv run python -m scripts.cost_latency --from 2026-11-12T08:00:00Z [--to ...]
 [--tag run:full-1] [--output results/cost_latency.json]`
 
-Reads `GET /api/public/traces` (basic auth with the Langfuse keys from settings). Each trace carries
-`latency` (seconds) and `totalCost` (USD); the question type comes from the `qtype:<type>` tag
-set by `common/tracing.py`. Traces with no cost or latency are counted in `n_skipped`,
-not averaged in.
+Reads `GET /api/public/v2/observations` (basic auth with the Langfuse keys from settings; the v1
+traces endpoint is gone) and rebuilds each trace from its observations: cost = sum of their
+`totalCost` (USD), latency = first start to last end. The question type comes from the
+`qtype:<type>` tag set by `common/tracing.py`. Traces with no cost or latency are counted in
+`n_skipped`, not averaged in.
 """
 
 import argparse
@@ -22,10 +23,11 @@ from typing import Any
 import httpx
 
 from common.settings import Settings
+from scripts.langfuse_api import fetch_observations, group_by_trace, parse_time
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = ROOT / "results" / "cost_latency.json"
-PAGE_SIZE = 100
+FIELDS = ("core", "basic", "usage", "trace_context")
 UNKNOWN_TYPE = "unknown"
 QTYPE_PREFIX = "qtype:"
 
@@ -80,6 +82,38 @@ def build_report(traces: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return report
 
 
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value)
+
+
+def trace_from_observations(observations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """One trace rebuilt from its observations.
+
+    `totalCost` is the sum of the observations' costs (None when none has a cost), `latency` the
+    seconds from the first start to the last end (None without a valid time), `tags` the trace
+    tags carried by the observations (`trace_context` field group).
+    """
+    costs = [c for c in (_number(o.get("totalCost")) for o in observations) if c is not None]
+    starts = [t for t in (parse_time(o.get("startTime")) for o in observations) if t]
+    ends = [
+        t for t in (parse_time(o.get("endTime") or o.get("startTime")) for o in observations) if t
+    ]
+    tags: list[str] = []
+    for obs in observations:
+        for tag in obs.get("tags") or []:
+            if isinstance(tag, str) and tag not in tags:
+                tags.append(tag)
+    latency = (max(ends) - min(starts)).total_seconds() if starts and ends else None
+    return {
+        "id": str(observations[0].get("traceId") or "?") if observations else "?",
+        "totalCost": sum(costs) if costs else None,
+        "latency": latency if latency is not None and latency >= 0 else None,
+        "tags": tags,
+    }
+
+
 def fetch_traces(
     settings: Settings,
     from_timestamp: str,
@@ -87,28 +121,10 @@ def fetch_traces(
     tag: str | None = None,
     client: httpx.Client | None = None,
 ) -> list[dict[str, Any]]:
-    """All traces in the window, following pagination."""
-    if not settings.langfuse_public_key or not settings.langfuse_secret_key:
-        raise RuntimeError("Langfuse keys are not configured")
-    http = client or httpx.Client(timeout=30)
-    auth = (settings.langfuse_public_key, settings.langfuse_secret_key)
-    url = settings.langfuse_host.rstrip("/") + "/api/public/traces"
-    traces: list[dict[str, Any]] = []
-    page = 1
-    while True:
-        params: dict[str, Any] = {"page": page, "limit": PAGE_SIZE, "fromTimestamp": from_timestamp}
-        if to_timestamp:
-            params["toTimestamp"] = to_timestamp
-        if tag:
-            params["tags"] = tag
-        response = http.get(url, params=params, auth=auth)
-        response.raise_for_status()
-        body = response.json()
-        traces.extend(body.get("data", []))
-        total_pages = body.get("meta", {}).get("totalPages", 1)
-        if page >= total_pages:
-            return traces
-        page += 1
+    """The traces of the window, rebuilt from the v2 observations endpoint (see langfuse_api)."""
+    observations = fetch_observations(settings, from_timestamp, to_timestamp, FIELDS, client)
+    traces = [trace_from_observations(group) for group in group_by_trace(observations).values()]
+    return [t for t in traces if tag is None or tag in t["tags"]]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

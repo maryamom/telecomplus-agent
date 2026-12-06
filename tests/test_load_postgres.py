@@ -157,6 +157,22 @@ def test_read_only_role_grants_select_only() -> None:
         assert not any(word in grant for word in ("INSERT", "UPDATE", "DELETE", "ALL PRIVILEGES"))
 
 
+def test_read_only_role_needs_no_superuser() -> None:
+    """Managed Postgres (Neon) rejects any statement naming SUPERUSER from a non-superuser."""
+    statements = [s.as_string() for s in read_only_role_sql("agent_ro", "pw", "telecomplus")]
+    for statement in statements:
+        if statement.startswith("ALTER ROLE"):
+            assert "SUPERUSER" not in statement and "CREATEROLE" not in statement
+
+
+def test_read_only_role_refuses_an_elevated_existing_role() -> None:
+    joined = "\n".join(s.as_string() for s in read_only_role_sql("agent_ro", "pw", "db"))
+    assert "rolsuper OR rolcreatedb OR rolcreaterole" in joined
+    assert "RAISE EXCEPTION" in joined
+    # the check runs before the password is set
+    assert joined.index("RAISE EXCEPTION") < joined.index("PASSWORD")
+
+
 # --- db tests: need `make up` ---
 
 

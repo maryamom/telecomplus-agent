@@ -270,16 +270,26 @@ def role_from_url(url: str) -> tuple[str, str]:
 
 
 def read_only_role_sql(user: str, password: str, database: str) -> list[sql.Composed]:
-    """Statements that create (or reset) a login role with SELECT only on schema `public`."""
+    """Statements that create (or reset) a login role with SELECT only on schema `public`.
+
+    They run as the database owner, not a superuser, so they also work on managed Postgres.
+    """
     role, pwd = sql.Identifier(user), sql.Literal(password)
     return [
         sql.SQL(
             "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = {}) THEN "
             "CREATE ROLE {} LOGIN; END IF; END $$"
         ).format(sql.Literal(user), role),
-        sql.SQL("ALTER ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}").format(
-            role, pwd
-        ),
+        # Managed Postgres (Neon, Cloud SQL...) has no superuser, and only a superuser may even
+        # name the SUPERUSER attribute. A new role has none of the elevated attributes by
+        # default, so instead of setting them the load refuses a role that already has one.
+        sql.SQL(
+            "DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = {} AND "
+            "(rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication)) "
+            "THEN RAISE EXCEPTION 'role % has elevated attributes: not read-only', {}; "
+            "END IF; END $$"
+        ).format(sql.Literal(user), sql.Literal(user)),
+        sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(role, pwd),
         # Second barrier: even a wrongly granted write fails inside a read-only transaction.
         sql.SQL("ALTER ROLE {} SET default_transaction_read_only = on").format(role),
         sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(database), role),

@@ -9,8 +9,8 @@ straight to the synthesizer.
 With `GRAPH_FAST_PATH=true` two model calls leave the critical path of a turn (see
 `common/settings.py`): the input guard and the first routing call run concurrently (the routing
 result is used only if the guard allows the message), and when the first route was
-`knowledge`, `account` or `both` and every routed specialist returned without error, the graph
-goes straight to the synthesizer instead of calling the router again.
+`account` or `both` and every routed specialist returned without error, the graph
+goes straight to the synthesizer instead of calling the router again (`FAST_PATH_FINAL`).
 """
 
 import asyncio
@@ -183,16 +183,28 @@ def join(state: GraphState) -> dict[str, Any]:
     return {}
 
 
+# First routes after which the fast path writes the answer without asking the router again.
+# `knowledge` is not one: a question that also needs the customer's own data is often routed to
+# the FAQ first, and only the second routing call adds the account query (the 2026-12-06
+# fast-path evaluation lost 5 of 80 SQL answers that way).
+FAST_PATH_FINAL: tuple[Route, ...] = ("account", "both")
+
+
 def after_specialist(state: GraphState) -> str:
-    """Fast path: synthesize once the routed specialists answered without error."""
+    """Fast path: synthesize once the account data (alone or with the FAQ) came back without error.
+
+    After a FAQ-only first step the router is asked again, as in the default graph.
+    """
     if not fast_path():
         return "supervisor"
     plan = state.get("plan", [])
     first = plan[0] if plan else None
+    if first not in FAST_PATH_FINAL:
+        return "supervisor"
     needed = list(PARALLEL) if first == "both" else [first]
     results = state.get("results", {})
     done = all(name in results and not results[name].get("error") for name in needed)
-    return "synthesize" if first in (*PARALLEL, "both") and done else "supervisor"
+    return "synthesize" if done else "supervisor"
 
 
 def supervisor(state: GraphState) -> dict[str, Any]:

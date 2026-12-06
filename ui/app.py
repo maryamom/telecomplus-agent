@@ -1,4 +1,8 @@
-"""Streamlit demo. Usage: `uv run streamlit run ui/app.py` (API on API_URL, default :8000)."""
+"""Streamlit demo. Usage: `make ui` (API on API_URL, default :8000).
+
+`make ui` runs `python -m streamlit` from the repository root, which puts the root on sys.path;
+the bare `streamlit` command does not, and `import ui.client` would fail.
+"""
 
 import os
 import uuid
@@ -58,6 +62,7 @@ def _show_login() -> None:
     if st.button("Log in"):
         try:
             st.session_state.customer_id = login(token, customers)
+            st.session_state.token = token.strip()
         except UIError as exc:
             st.error(str(exc))
             return
@@ -80,7 +85,10 @@ def _show_pending(api: ApiClient, action: ActionRequest) -> None:
             st.session_state.pending = None
             try:
                 answer = api.confirm(
-                    st.session_state.customer_id, st.session_state.thread_id, action, approve
+                    st.session_state.customer_id,
+                    st.session_state.thread_id,
+                    approve,
+                    st.session_state.get("token"),
                 )
             except UIError as exc:
                 st.error(str(exc))
@@ -110,7 +118,12 @@ def main() -> None:
     if prompt := st.chat_input("Ask about your account or our services"):
         st.session_state.messages.append({"role": "user", "text": prompt, "sources": []})
         try:
-            answer = api.chat(st.session_state.customer_id, prompt, st.session_state.thread_id)
+            answer = api.chat(
+                st.session_state.customer_id,
+                prompt,
+                st.session_state.thread_id,
+                st.session_state.get("token"),
+            )
         except UIError as exc:
             st.error(str(exc))
         else:

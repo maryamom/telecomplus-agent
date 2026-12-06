@@ -21,6 +21,12 @@ One row per measurable target of `docs/PLAN.md` ("Cibles mesurables").
 | --- | --- | --- |
 | `results/2026-11-11_baseline.old_measurement.json` | runs: 5; n_items: 100; consistency: 0.51; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.08; p95_latency_ms: 35274.40 | 2026-11-11 |
 | `results/2026-11-12_baseline.json` | runs: 2; n_items: 100; consistency: 0.87; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.05; p95_latency_ms: 41496.90 | 2026-11-12 |
+| `results/2026-12-05_baseline.json` | runs: 2; n_items: 100; consistency: 0.84; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 6997.60 | 2026-12-05 |
+| `results/2026-12-05_baseline_before-sql-fix.json` | runs: 2; n_items: 100; consistency: 0.84; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 6997.60 | 2026-12-05 |
+| `results/2026-12-05_graph.json` | runs: 2; n_items: 100; consistency: 0.93; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 15357.10 | 2026-12-05 |
+| `results/2026-12-05_graph_before-sql-fix.json` | runs: 2; n_items: 100; consistency: 0.93; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 15357.10 | 2026-12-05 |
+| `results/2026-12-06_baseline.json` | runs: 2; n_items: 100; consistency: 0.80; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 8516.70 | 2026-12-06 |
+| `results/2026-12-06_graph.json` | runs: 2; n_items: 100; consistency: 0.85; agent_errors: 0; judge_errors: 0; cost_per_item_usd: 0.00; calls_without_price: 0; judge_cost_total_usd: 0.04; p95_latency_ms: 15881.50 | 2026-12-06 |
 | `results/eval_full.log` | no top-level number | - |
 | `results/eval_full.old_measurement.log` | no top-level number | - |
 | `results/freeze_baseline.py` | no top-level number | - |

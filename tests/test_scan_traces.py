@@ -1,4 +1,6 @@
-import httpx
+import json
+from pathlib import Path
+
 import pytest
 
 from common.settings import Settings
@@ -33,31 +35,36 @@ def test_masked_tags_and_ordinary_values_are_not_flagged(text: str) -> None:
 
 
 def test_scan_reports_ids_and_counts_never_values() -> None:
-    objects = [
-        {"id": "t1", "input": "my mail is a@b.fr"},
-        {"id": "t2", "metadata": {"role": "router", "cost": 0.0002}},
+    observations = [
+        {"id": "o1", "traceId": "t1", "input": "my mail is a@b.fr"},
+        {"id": "o2", "traceId": "t1", "metadata": {"role": "router", "cost": 0.0002}},
+        {"id": "o3", "traceId": "t2", "output": "call 0611223344"},
     ]
-    report = st.build_report(objects, [{"id": "o1", "output": "call 0611223344"}], {"from": "x"})
-    assert report["traces_scanned"] == 2 and report["observations_scanned"] == 1
+    report = st.build_report(observations, {"from": "x"})
+    assert report["traces_scanned"] == 2 and report["observations_scanned"] == 3
     assert report["matches"] == {"email": 1, "phone": 1, "iban": 0}
-    assert report["trace_ids"] == ["t1"] and report["observation_ids"] == ["o1"]
+    assert report["trace_ids"] == ["t1", "t2"] and report["observation_ids"] == ["o1", "o3"]
     assert "a@b.fr" not in str(report) and "0611223344" not in str(report)
 
 
-def test_fetch_pages_follows_pagination() -> None:
-    seen: list[int] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        page = int(request.url.params["page"])
-        seen.append(page)
-        return httpx.Response(200, json={"data": [{"id": f"p{page}"}], "meta": {"totalPages": 2}})
-
-    settings = Settings(_env_file=None, langfuse_public_key="pk", langfuse_secret_key="sk")
-    client = httpx.Client(transport=httpx.MockTransport(handler))
-    out = st.fetch_pages(settings, "/api/public/traces", {"fromTimestamp": "x"}, client)
-    assert [o["id"] for o in out] == ["p1", "p2"] and seen == [1, 2]
+def test_main_without_observations_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "fetch_observations", lambda *a, **k: [])
+    out = tmp_path / "pii.json"
+    assert st.main(["--from", "2026-12-06T00:00:00Z", "--output", str(out)]) == 1
+    assert not out.exists()
 
 
-def test_fetch_pages_needs_keys() -> None:
-    with pytest.raises(RuntimeError):
-        st.fetch_pages(Settings(_env_file=None), "/api/public/traces", {})
+def test_main_asks_for_inputs_and_outputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, ...]] = []
+
+    def fake(
+        settings: Settings, start: str, end: str | None, fields: tuple[str, ...]
+    ) -> list[dict[str, str]]:
+        calls.append(fields)
+        return [{"id": "o1", "traceId": "t1", "output": "[EMAIL]"}]
+
+    monkeypatch.setattr(st, "fetch_observations", fake)
+    out = tmp_path / "pii.json"
+    assert st.main(["--from", "2026-12-06T00:00:00Z", "--output", str(out)]) == 0
+    assert "io" in calls[0]
+    assert json.loads(out.read_text())["objects_with_pii"] == 0

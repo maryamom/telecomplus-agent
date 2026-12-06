@@ -114,6 +114,13 @@ def trace_from_observations(observations: Sequence[Mapping[str, Any]]) -> dict[s
     }
 
 
+def traces_from(
+    observations: Sequence[Mapping[str, Any]], tag: str | None = None
+) -> list[dict[str, Any]]:
+    traces = [trace_from_observations(group) for group in group_by_trace(observations).values()]
+    return [t for t in traces if tag is None or tag in t["tags"]]
+
+
 def fetch_traces(
     settings: Settings,
     from_timestamp: str,
@@ -123,8 +130,28 @@ def fetch_traces(
 ) -> list[dict[str, Any]]:
     """The traces of the window, rebuilt from the v2 observations endpoint (see langfuse_api)."""
     observations = fetch_observations(settings, from_timestamp, to_timestamp, FIELDS, client)
-    traces = [trace_from_observations(group) for group in group_by_trace(observations).values()]
-    return [t for t in traces if tag is None or tag in t["tags"]]
+    return traces_from(observations, tag)
+
+
+def step_latencies(observations: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """p50/p95 duration (ms) of each kind of step, by observation name (`llm.router`, ...).
+
+    Shows which step a latency budget goes to. Observations without valid times are left out.
+    """
+    durations: dict[str, list[float]] = defaultdict(list)
+    for obs in observations:
+        start, end = parse_time(obs.get("startTime")), parse_time(obs.get("endTime"))
+        if start is None or end is None or end < start:
+            continue
+        durations[str(obs.get("name") or "unnamed")].append((end - start).total_seconds() * 1000)
+    return {
+        name: {
+            "n": len(values),
+            "p50_ms": percentile(values, 50),
+            "p95_ms": percentile(values, 95),
+        }
+        for name, values in sorted(durations.items())
+    }
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -135,14 +162,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args(argv)
     try:
-        traces = fetch_traces(Settings(), args.start, args.end, args.tag)
-        report = build_report(traces)
+        observations = fetch_observations(Settings(), args.start, args.end, FIELDS)
+        report = build_report(traces_from(observations, args.tag))
+        report["by_step"] = step_latencies(observations)
     except (RuntimeError, ValueError, httpx.HTTPError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     report = {
         "date": datetime.now(UTC).date().isoformat(),
         "window": {"from": args.start, "to": args.end, "tag": args.tag},
+        "unit": "one Langfuse trace; in this setup a trace is one model call, not one question",
         **report,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

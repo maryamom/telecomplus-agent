@@ -134,16 +134,41 @@ def test_fetch_traces_http_error() -> None:
 
 
 def test_main_writes_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cost_latency, "fetch_traces", lambda *a, **k: [trace(1.0, 0.01)])
+    rows = [
+        {**obs("t1", "2026-12-06T10:00:00Z", "2026-12-06T10:00:01Z", 0.01, []), "name": "llm.sql"}
+    ]
+    monkeypatch.setattr(cost_latency, "fetch_observations", lambda *a, **k: rows)
     out = tmp_path / "cost_latency.json"
     assert cost_latency.main(["--from", "2026-11-12", "--output", str(out)]) == 0
     data = json.loads(out.read_text())
     assert data["p95_ms"] == pytest.approx(1000)
     assert data["cost_per_request_usd"] == pytest.approx(0.01)
+    assert data["by_step"]["llm.sql"] == {"n": 1, "p50_ms": 1000.0, "p95_ms": 1000.0}
 
 
 def test_main_reports_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cost_latency, "fetch_traces", lambda *a, **k: [])
+    monkeypatch.setattr(cost_latency, "fetch_observations", lambda *a, **k: [])
     out = tmp_path / "x.json"
     assert cost_latency.main(["--from", "2026-11-12", "--output", str(out)]) == 1
     assert not out.exists()
+
+
+def test_step_latencies_by_name() -> None:
+    from scripts.cost_latency import step_latencies
+
+    rows = [
+        {
+            "name": "llm.router",
+            "startTime": "2026-12-06T10:00:00Z",
+            "endTime": "2026-12-06T10:00:01Z",
+        },
+        {
+            "name": "llm.router",
+            "startTime": "2026-12-06T10:00:00Z",
+            "endTime": "2026-12-06T10:00:03Z",
+        },
+        {"name": "llm.sql", "startTime": "2026-12-06T10:00:00Z", "endTime": None},
+        {"name": "llm.sql", "startTime": "2026-12-06T10:00:05Z", "endTime": "2026-12-06T10:00:04Z"},
+    ]
+    steps = step_latencies(rows)
+    assert steps == {"llm.router": {"n": 2, "p50_ms": 2000.0, "p95_ms": pytest.approx(2900.0)}}

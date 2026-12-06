@@ -69,36 +69,47 @@ jobs:
           docker push "$IMAGE"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
+      # Values go to Cloud Run through a YAML env file, never on the command line: the
+      # deploy-cloudrun action and --set-env-vars split values on commas, which broke the JSON in
+      # MCP_TOKENS and printed its pieces in the log (secret masking only hides whole values).
       - name: Deploy the API
         id: api
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ${{ env.SERVICE_API }}
-          region: ${{ env.REGION }}
-          image: ${{ steps.image.outputs.image }}
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          API_REQUIRE_TOKEN: "true"
+          MODEL_ROUTER: ${{ vars.MODEL_ROUTER || 'openai/gpt-6-luna' }}
+          MODEL_SYNTHESIZER: ${{ vars.MODEL_SYNTHESIZER || 'openai/gpt-6-luna' }}
+          MODEL_SQL: ${{ vars.MODEL_SQL || '' }}
+          MODEL_JUDGE: ${{ vars.MODEL_JUDGE || 'gemini/gemini-3.1-flash-lite' }}
+          MODEL_REVIEWER: ${{ vars.MODEL_REVIEWER || 'groq/qwen/qwen3.8-27b' }}
+          MODEL_EMBEDDING: ${{ vars.MODEL_EMBEDDING || 'mistral/mistral-embed' }}
+          GRAPH_FAST_PATH: ${{ vars.GRAPH_FAST_PATH || 'false' }}  # on once the fast-path v2 eval confirms quality
+          OPENAI_RPM: ${{ vars.OPENAI_RPM || '2000' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_RO: ${{ secrets.DATABASE_URL_RO }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          MCP_TOKENS: ${{ secrets.MCP_TOKENS }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_HOST: ${{ vars.LANGFUSE_HOST || 'https://cloud.langfuse.com' }}
+        run: |
+          python3 scripts/write_env_file.py "$RUNNER_TEMP/api-env.yaml" \
+            API_REQUIRE_TOKEN MODEL_ROUTER MODEL_SYNTHESIZER MODEL_SQL MODEL_JUDGE MODEL_REVIEWER \
+            MODEL_EMBEDDING GRAPH_FAST_PATH OPENAI_RPM DATABASE_URL DATABASE_URL_RO REDIS_URL \
+            MCP_TOKENS OPENAI_API_KEY GEMINI_API_KEY MISTRAL_API_KEY GROQ_API_KEY \
+            LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST
           # The API is public on purpose; every /chat and /confirm call needs a bearer token.
-          flags: >-
-            --allow-unauthenticated --port=8080 --memory=2Gi --cpu=1
-            --min-instances=0 --max-instances=2 --timeout=120 --concurrency=20
-          env_vars: |
-            API_REQUIRE_TOKEN=true
-            MODEL_ROUTER=${{ vars.MODEL_ROUTER || 'openai/gpt-6-luna' }}
-            MODEL_SYNTHESIZER=${{ vars.MODEL_SYNTHESIZER || 'openai/gpt-6-luna' }}
-            MODEL_SQL=${{ vars.MODEL_SQL || '' }}
-            MODEL_JUDGE=${{ vars.MODEL_JUDGE || 'gemini/gemini-3.1-flash-lite' }}
-            MODEL_REVIEWER=${{ vars.MODEL_REVIEWER || 'groq/qwen/qwen3.8-27b' }}
-            MODEL_EMBEDDING=${{ vars.MODEL_EMBEDDING || 'mistral/mistral-embed' }}
-            DATABASE_URL=${{ secrets.DATABASE_URL }}
-            DATABASE_URL_RO=${{ secrets.DATABASE_URL_RO }}
-            REDIS_URL=${{ secrets.REDIS_URL }}
-            MCP_TOKENS=${{ secrets.MCP_TOKENS }}
-            OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
-            GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
-            MISTRAL_API_KEY=${{ secrets.MISTRAL_API_KEY }}
-            GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
-            LANGFUSE_PUBLIC_KEY=${{ secrets.LANGFUSE_PUBLIC_KEY }}
-            LANGFUSE_SECRET_KEY=${{ secrets.LANGFUSE_SECRET_KEY }}
-            LANGFUSE_HOST=${{ vars.LANGFUSE_HOST || 'https://cloud.langfuse.com' }}
+          gcloud run deploy "$SERVICE_API" --image "$IMAGE" --region "$REGION" --quiet \
+            --env-vars-file "$RUNNER_TEMP/api-env.yaml" \
+            --allow-unauthenticated --port=8080 --memory=2Gi --cpu=1 \
+            --min-instances=0 --max-instances=2 --timeout=120 --concurrency=20 \
+            --labels=managed-by=github-actions
+          rm -f "$RUNNER_TEMP/api-env.yaml"
+          echo "url=$(gcloud run services describe "$SERVICE_API" --region "$REGION" --format='value(status.url)')" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test — /health and one authenticated question
         env:
@@ -130,18 +141,19 @@ jobs:
 
       - name: Deploy the Streamlit demo (when DEMO_CUSTOMERS is set)
         if: ${{ env.HAS_DEMO == 'true' }}
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ${{ env.SERVICE_UI }}
-          region: ${{ env.REGION }}
-          image: ${{ steps.image.outputs.image }}
-          flags: >-
-            --allow-unauthenticated --port=8080 --memory=1Gi --cpu=1
-            --min-instances=0 --max-instances=1
-            --command=streamlit
-            --args=run,ui/app.py,--server.port=8080,--server.address=0.0.0.0,--server.headless=true
-          env_vars: |
-            API_URL=${{ env.API_URL }}
-            DEMO_CUSTOMERS=${{ secrets.DEMO_CUSTOMERS }}
-            LANGFUSE_PUBLIC_KEY=${{ secrets.LANGFUSE_PUBLIC_KEY }}
-            LANGFUSE_SECRET_KEY=${{ secrets.LANGFUSE_SECRET_KEY }}
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          DEMO_CUSTOMERS: ${{ secrets.DEMO_CUSTOMERS }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+        run: |
+          python3 scripts/write_env_file.py "$RUNNER_TEMP/ui-env.yaml" \
+            API_URL DEMO_CUSTOMERS LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY
+          gcloud run deploy "$SERVICE_UI" --image "$IMAGE" --region "$REGION" --quiet \
+            --env-vars-file "$RUNNER_TEMP/ui-env.yaml" \
+            --allow-unauthenticated --port=8080 --memory=1Gi --cpu=1 \
+            --min-instances=0 --max-instances=1 --command=streamlit \
+            --args=run,ui/app.py,--server.port=8080,--server.address=0.0.0.0,--server.headless=true \
+            --labels=managed-by=github-actions
+          rm -f "$RUNNER_TEMP/ui-env.yaml"
+          echo "Demo: $(gcloud run services describe "$SERVICE_UI" --region "$REGION" --format='value(status.url)')"

@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-06",
+  "window": {
+    "from": "2026-12-06T16:28:57Z",
+    "to": null,
+    "tag": null
+  },
+  "unit": "one Langfuse trace; in this setup a trace is one model call, not one question",
+  "n_requests": 206,
+  "cost_per_request_usd": 0.00027843740174757285,
+  "total_cost_usd": 0.05735810476000001,
+  "p50_ms": 3745.5,
+  "p95_ms": 9612.0,
+  "n_skipped": 0,
+  "by_question_type": {
+    "unknown": {
+      "n_requests": 206,
+      "cost_per_request_usd": 0.00027843740174757285,
+      "total_cost_usd": 0.05735810476000001,
+      "p50_ms": 3745.5,
+      "p95_ms": 9612.0
+    }
+  },
+  "by_step": {
+    "llm.embedding": {
+      "n": 44,
+      "p50_ms": 479.5,
+      "p95_ms": 1368.9000000000003
+    },
+    "llm.router": {
+      "n": 400,
+      "p50_ms": 1189.0,
+      "p95_ms": 1945.7000000000012
+    },
+    "llm.sql": {
+      "n": 107,
+      "p50_ms": 2086.0,
+      "p95_ms": 6933.200000000002
+    },
+    "llm.synthesizer": {
+      "n": 200,
+      "p50_ms": 1181.0,
+      "p95_ms": 1985.8000000000006
+    },
+    "query_data": {
+      "n": 102,
+      "p50_ms": 2083.0,
+      "p95_ms": 8754.050000000005
+    },
+    "search_faq": {
+      "n": 120,
+      "p50_ms": 31.5,
+      "p95_ms": 1047.05
+    }
+  }
+}

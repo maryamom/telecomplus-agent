@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-06",
+  "testset": "testset_v1.jsonl",
+  "runs": 2,
+  "n_items": 100,
+  "models": {
+    "router": "openai/gpt-6-luna",
+    "sql": "openai/gpt-6-luna",
+    "synthesizer": "openai/gpt-6-luna",
+    "judge": "gemini/gemini-3.1-flash-lite",
+    "embedding": "mistral/mistral-embed"
+  },
+  "grader": "model judgements (role judge) and deterministic checkers, not human labels",
+  "baseline": {
+    "overall": 1.7833,
+    "shared_tasks": 1.7833,
+    "shared_item_runs": 180,
+    "by_type": {
+      "faq": 1.7278,
+      "account": 1.9667,
+      "both": 1.7444,
+      "multi_turn": 1.7333,
+      "refuse": 1.6
+    },
+    "execution_accuracy_relaxed": 0.6375,
+    "execution_accuracy_strict": 0.2875,
+    "refusal_rate": 0.8,
+    "hallucination_rate": 0.0312,
+    "consistency": 0.8,
+    "cost_per_item_usd": 0.000231,
+    "p95_latency_ms": 8517,
+    "agent_errors": 0,
+    "action_supported": false
+  },
+  "graph": {
+    "overall": 1.7,
+    "shared_tasks": 1.8222,
+    "shared_item_runs": 180,
+    "by_type": {
+      "faq": 1.7667,
+      "account": 1.9867,
+      "both": 1.6667,
+      "multi_turn": 1.6333,
+      "action": 0.6,
+      "refuse": 2.0
+    },
+    "execution_accuracy_relaxed": 0.95,
+    "execution_accuracy_strict": 0.525,
+    "refusal_rate": 1.0,
+    "hallucination_rate": 0.05,
+    "consistency": 0.85,
+    "cost_per_item_usd": 0.000312,
+    "p95_latency_ms": 15882,
+    "agent_errors": 0,
+    "action_supported": true
+  },
+  "delta_graph_minus_baseline": {
+    "shared_tasks": 0.0389,
+    "execution_accuracy_relaxed": 0.3125,
+    "refusal_rate": 0.2,
+    "hallucination_rate": 0.0188,
+    "cost_per_item_usd": 0.0001,
+    "p95_latency_ms": 7365
+  },
+  "sources": [
+    "results/2026-12-06_baseline.json",
+    "results/2026-12-06_graph.json"
+  ]
+}

@@ -29,15 +29,22 @@ def run(client: FakeClient, question: str = "q") -> GraphState:
     return asyncio.run(build_graph(client).ainvoke(initial_state(SESSION, question)))
 
 
-@pytest.mark.parametrize("first", ["knowledge", "account"])
-def test_one_specialist_then_synthesize_without_second_router_call(
-    fast: FakeLLM, first: str
-) -> None:
-    fast.script(route(first), "answer")  # no second route(...) scripted: it must not be asked
+def test_account_then_synthesize_without_second_router_call(fast: FakeLLM) -> None:
+    fast.script(route("account"), "answer")  # no second route(...) scripted: it must not be asked
     state = run(FakeClient())
     assert state["answer"].text == "answer"
     assert len(fast.calls) == 2
-    assert state["plan"] == [first]
+    assert state["plan"] == ["account"]
+
+
+def test_faq_first_asks_the_router_again_and_can_add_the_account(fast: FakeLLM) -> None:
+    # A question that also needs the customer's data, routed to the FAQ first.
+    fast.script(route("knowledge"), route("account"), route("synthesize"), "both answered")
+    client = FakeClient()
+    state = run(client)
+    assert [c[0] for c in client.calls] == ["search_faq", "query_data"]
+    assert state["plan"] == ["knowledge", "account", "synthesize"]
+    assert state["answer"].text == "both answered"
 
 
 def test_both_route_synthesizes_once(fast: FakeLLM) -> None:
@@ -111,7 +118,7 @@ def test_guard_and_router_run_at_the_same_time(
 
     monkeypatch.setattr(graph_module.guardrails, "check_input", slow_guard)
     monkeypatch.setattr(graph_module, "supervisor", waiting_supervisor)
-    fast.script(route("knowledge"), "ok")
+    fast.script(route("account"), "ok")
     assert run(FakeClient())["answer"].text == "ok"
 
 

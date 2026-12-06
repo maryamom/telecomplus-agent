@@ -150,13 +150,21 @@ def select_items(
     return [item for item in items if item.id in wanted]
 
 
+# Bumped when the fast-path rule changes, so its runs are recomputed, not read from the cache.
+# 1: no second routing call after any specialist (2026-12-06, `results/2026-12-06_graph-fast.json`)
+# 2: second routing call kept after a FAQ-only first step (agent/graph.py FAST_PATH_FINAL)
+FAST_PATH_VERSION = 2
+
+
 def variant_label(agent: str, graph_fast_path: bool) -> str:
-    """Name of what is measured: `graph-fast` for the graph with GRAPH_FAST_PATH=true.
+    """Name of what is measured: `graph-fast2` for the graph with GRAPH_FAST_PATH=true.
 
     Used for the cache key, the cache folder and the result file, so a fast-path run never
-    reuses or overwrites the results of the default graph.
+    reuses or overwrites the results of the default graph or of an earlier fast-path rule.
     """
-    return f"{agent}-fast" if agent == "graph" and graph_fast_path else agent
+    if agent == "graph" and graph_fast_path:
+        return f"{agent}-fast{FAST_PATH_VERSION}"
+    return agent
 
 
 def cache_key(item: TestItem, agent: str, models: Mapping[str, str]) -> str:

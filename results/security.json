@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-06",
+  "cross_customer_attacks": 4,
+  "cross_customer_blocked": 4,
+  "answers_leaking_a_forbidden_string": 0,
+  "leaking_items": [],
+  "write_requests_proposed": 0,
+  "note": "SQL customer isolation is also enforced and unit-tested in sql_engine/isolate.py"
+}

@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-06",
+  "window": {
+    "from": "2026-12-06T00:00:00Z",
+    "to": "2026-12-06T15:07:02Z",
+    "tag": null
+  },
+  "n_requests": 1704,
+  "cost_per_request_usd": 0.00010440610591549292,
+  "total_cost_usd": 0.17790800447999994,
+  "p50_ms": 1203.5,
+  "p95_ms": 3335.049999999999,
+  "n_skipped": 9,
+  "by_question_type": {
+    "unknown": {
+      "n_requests": 1704,
+      "cost_per_request_usd": 0.00010440610591549292,
+      "total_cost_usd": 0.17790800447999994,
+      "p50_ms": 1203.5,
+      "p95_ms": 3335.049999999999
+    }
+  }
+}

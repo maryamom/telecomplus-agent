@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-06",
+  "window": {
+    "from": "2026-12-06T00:00:00Z",
+    "to": null
+  },
+  "traces_scanned": 1914,
+  "observations_scanned": 2984,
+  "matches": {
+    "email": 0,
+    "phone": 6,
+    "iban": 0
+  },
+  "objects_with_pii": 6,
+  "trace_ids": [
+    "6b0441046799bbf51358e9cb4bd6542b",
+    "80a22892de14637739415810917205a5",
+    "8897a05564246ca51d7fe96f726641ae",
+    "89a843bc796d5a4da949d0261912536c",
+    "d62f3ca82ce75478b78a6c0745164138"
+  ],
+  "observation_ids": [
+    "7110682263a78291",
+    "dae0425942652a06",
+    "10dcbfa2196db3ee",
+    "2f9a6c0502606866",
+    "c4545e903e4b30ec",
+    "6fcdbf0a9afafa1a"
+  ],
+  "patterns": "e-mail, French phone number, IBAN (scripts/scan_traces.py)"
+}

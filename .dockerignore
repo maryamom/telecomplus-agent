@@ -1,0 +1,26 @@
+# Secrets and local state never go into the image.
+.env
+.env.*
+!.env.example
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+htmlcov
+
+# Raw course data is loaded into Postgres beforehand; the image does not need it.
+data/raw
+
+# Evaluation outputs, caches and tests are not part of the running service.
+results
+evals/drafts
+tests
+load
+docs
+k8s
+*.log

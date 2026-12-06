@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from common.contracts import ActionRequest, AgentAnswer
+from common.contracts import AgentAnswer
 
 DEFAULT_API_URL = "http://localhost:8000"
 DISCLAIMER = (
@@ -53,20 +53,29 @@ def login(token: str, customers: Mapping[str, int]) -> int:
 
 
 def chat_payload(customer_id: int, message: str, thread_id: str) -> dict[str, Any]:
+    """Body of POST /chat. The demo runs the supervisor graph (actions need a confirmation)."""
     if not message.strip():
         raise UIError("the message is empty")
-    return {"customer_id": customer_id, "message": message, "thread_id": thread_id}
+    return {
+        "customer_id": customer_id,
+        "message": message,
+        "thread_id": thread_id,
+        "agent": "graph",
+    }
 
 
-def confirm_payload(
-    customer_id: int, thread_id: str, action: ActionRequest, approve: bool
-) -> dict[str, Any]:
+def confirm_payload(customer_id: int, thread_id: str, approve: bool) -> dict[str, Any]:
+    """Body of POST /confirm, in the API's schema (`decision` is `confirm` or `reject`)."""
     return {
         "customer_id": customer_id,
         "thread_id": thread_id,
-        "action_id": action.id,
-        "approved": approve,
+        "decision": "confirm" if approve else "reject",
     }
+
+
+def auth_headers(token: str | None) -> dict[str, str]:
+    """`Authorization` header for a deployed API (API_REQUIRE_TOKEN on); empty without a token."""
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def format_sources(sources: list[str]) -> str:
@@ -80,9 +89,9 @@ class ApiClient:
     def __init__(self, base_url: str = DEFAULT_API_URL, client: httpx.Client | None = None) -> None:
         self._http = client or httpx.Client(base_url=base_url, timeout=TIMEOUT_S)
 
-    def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, path: str, payload: dict[str, Any], token: str | None = None) -> dict[str, Any]:
         try:
-            response = self._http.post(path, json=payload)
+            response = self._http.post(path, json=payload, headers=auth_headers(token))
         except httpx.HTTPError as exc:
             raise UIError("the API is unreachable") from exc
         if response.status_code >= 400:
@@ -92,12 +101,14 @@ class ApiClient:
             raise UIError("unexpected API response")
         return body
 
-    def chat(self, customer_id: int, message: str, thread_id: str) -> AgentAnswer:
-        body = self._post("/chat", chat_payload(customer_id, message, thread_id))
+    def chat(
+        self, customer_id: int, message: str, thread_id: str, token: str | None = None
+    ) -> AgentAnswer:
+        body = self._post("/chat", chat_payload(customer_id, message, thread_id), token)
         return AgentAnswer.model_validate(body["answer"])
 
     def confirm(
-        self, customer_id: int, thread_id: str, action: ActionRequest, approve: bool
+        self, customer_id: int, thread_id: str, approve: bool, token: str | None = None
     ) -> AgentAnswer:
-        body = self._post("/confirm", confirm_payload(customer_id, thread_id, action, approve))
+        body = self._post("/confirm", confirm_payload(customer_id, thread_id, approve), token)
         return AgentAnswer.model_validate(body["answer"])

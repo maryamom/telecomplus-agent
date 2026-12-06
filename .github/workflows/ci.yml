@@ -1,0 +1,70 @@
+# Continuous integration: lint, types, unit tests, and a Docker build, on every push and pull request.
+#
+# Not run here, on purpose: tests marked `db` and `llm`. The `db` tests need the course data
+# (data/raw: Excel tables and FAQ PDFs) and the Chinook database, which are not in git; the `llm`
+# tests call real providers. Both run locally (`make test-db`, `make eval-smoke`, see README).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ruff + mypy + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - name: Install
+        run: uv sync --all-extras --frozen
+      - name: make check (lint, types, tests without db/llm)
+        run: make check
+
+  docker:
+    name: Docker image builds and answers /health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: telecomplus-agent:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start Postgres (the API opens its checkpointer at startup)
+        run: |
+          docker network create ci
+          docker run -d --name pg --network ci -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=telecomplus pgvector/pgvector:pg16
+          for i in $(seq 1 30); do docker exec pg pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+      - name: Run the image, check /health and the token guard
+        run: |
+          docker run -d --name app --network ci -p 8080:8080 \
+            -e DATABASE_URL=postgresql://postgres:postgres@pg:5432/telecomplus \
+            -e DATABASE_URL_RO=postgresql://postgres:postgres@pg:5432/telecomplus \
+            -e MCP_TOKENS='{"ci-token": 1}' -e API_REQUIRE_TOKEN=true telecomplus-agent:ci
+          for i in $(seq 1 40); do curl -sf localhost:8080/health && break; sleep 1; done
+          curl -sf localhost:8080/health
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST localhost:8080/chat \
+            -H 'content-type: application/json' -d '{"customer_id":1,"message":"hi","agent":"graph"}')
+          echo "POST /chat without a token -> $code"
+          test "$code" = "401"
+      - name: Logs on failure
+        if: failure()
+        run: docker logs app || true

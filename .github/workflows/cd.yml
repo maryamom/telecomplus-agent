@@ -1,0 +1,141 @@
+# Continuous deployment to Google Cloud Run on every push to main.
+#
+# Builds the image, pushes it to Artifact Registry, deploys the API (and the Streamlit demo when
+# DEMO_CUSTOMERS is set), then calls /health and one authenticated question; the workflow fails if
+# either does not answer. Every credential comes from GitHub Secrets (list and one-time cloud setup:
+# docs/deploy.md). Without GCP_PROJECT_ID the deploy job is skipped, so forks and fresh clones stay green.
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+env:
+  SERVICE_API: telecomplus-api
+  SERVICE_UI: telecomplus-ui
+  REPOSITORY: telecomplus
+
+jobs:
+  gate:
+    name: Deployment configured?
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          if [ -n "$PROJECT" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT";
+          else echo "enabled=false" >> "$GITHUB_OUTPUT"; echo "GCP_PROJECT_ID is not set: deploy skipped"; fi
+
+  deploy:
+    name: Build, push, deploy to Cloud Run, smoke test
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    env:
+      REGION: ${{ secrets.GCP_REGION }}
+      PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image to Artifact Registry
+        id: image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/$REPOSITORY/telecomplus-agent:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the API
+        id: api
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_API }}
+          region: ${{ env.REGION }}
+          image: ${{ steps.image.outputs.image }}
+          # The API is public on purpose; every /chat and /confirm call needs a bearer token.
+          flags: >-
+            --allow-unauthenticated --port=8080 --memory=2Gi --cpu=1
+            --min-instances=0 --max-instances=2 --timeout=120 --concurrency=20
+          env_vars: |
+            API_REQUIRE_TOKEN=true
+            MODEL_ROUTER=${{ vars.MODEL_ROUTER || 'openai/gpt-6-luna' }}
+            MODEL_SYNTHESIZER=${{ vars.MODEL_SYNTHESIZER || 'openai/gpt-6-luna' }}
+            MODEL_SQL=${{ vars.MODEL_SQL || '' }}
+            MODEL_JUDGE=${{ vars.MODEL_JUDGE || 'gemini/gemini-3.1-flash-lite' }}
+            MODEL_REVIEWER=${{ vars.MODEL_REVIEWER || 'groq/qwen/qwen3.8-27b' }}
+            MODEL_EMBEDDING=${{ vars.MODEL_EMBEDDING || 'mistral/mistral-embed' }}
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+            DATABASE_URL_RO=${{ secrets.DATABASE_URL_RO }}
+            REDIS_URL=${{ secrets.REDIS_URL }}
+            MCP_TOKENS=${{ secrets.MCP_TOKENS }}
+            OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
+            GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+            MISTRAL_API_KEY=${{ secrets.MISTRAL_API_KEY }}
+            GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
+            LANGFUSE_PUBLIC_KEY=${{ secrets.LANGFUSE_PUBLIC_KEY }}
+            LANGFUSE_SECRET_KEY=${{ secrets.LANGFUSE_SECRET_KEY }}
+            LANGFUSE_HOST=${{ vars.LANGFUSE_HOST || 'https://cloud.langfuse.com' }}
+
+      - name: Smoke test — /health and one authenticated question
+        env:
+          URL: ${{ steps.api.outputs.url }}
+          TOKEN: ${{ secrets.SMOKE_TOKEN }}
+          CUSTOMER: ${{ secrets.SMOKE_CUSTOMER_ID }}
+        run: |
+          curl -sf --retry 5 --retry-delay 5 --retry-all-errors "$URL/health"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/chat" \
+            -H 'content-type: application/json' -d '{"customer_id":1,"message":"hi","agent":"graph"}')
+          echo "POST /chat without a token -> $code (expected 401)"
+          test "$code" = "401"
+          if [ -n "$TOKEN" ] && [ -n "$CUSTOMER" ]; then
+            body=$(printf '{"customer_id":%s,"message":"Quels modes de paiement acceptez-vous ?","agent":"graph"}' "$CUSTOMER")
+            curl -sf --max-time 110 -X POST "$URL/chat" -H 'content-type: application/json' \
+              -H "Authorization: Bearer $TOKEN" -d "$body" > answer.json
+            python3 -c "import json; a=json.load(open('answer.json'))['answer']; assert a['text'].strip(); print('answer:', a['text'][:200])"
+          else
+            echo "SMOKE_TOKEN / SMOKE_CUSTOMER_ID not set: authenticated question skipped"
+          fi
+          echo "API_URL=$URL" >> "$GITHUB_ENV"
+
+      # Secrets cannot be read in an `if:`, so their presence is turned into an env flag first.
+      - name: Demo configured?
+        env:
+          DEMO: ${{ secrets.DEMO_CUSTOMERS }}
+        run: |
+          if [ -n "$DEMO" ]; then echo "HAS_DEMO=true" >> "$GITHUB_ENV"; else echo "DEMO_CUSTOMERS not set: UI deploy skipped"; fi
+
+      - name: Deploy the Streamlit demo (when DEMO_CUSTOMERS is set)
+        if: ${{ env.HAS_DEMO == 'true' }}
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_UI }}
+          region: ${{ env.REGION }}
+          image: ${{ steps.image.outputs.image }}
+          flags: >-
+            --allow-unauthenticated --port=8080 --memory=1Gi --cpu=1
+            --min-instances=0 --max-instances=1
+            --command=streamlit
+            --args=run,ui/app.py,--server.port=8080,--server.address=0.0.0.0,--server.headless=true
+          env_vars: |
+            API_URL=${{ env.API_URL }}
+            DEMO_CUSTOMERS=${{ secrets.DEMO_CUSTOMERS }}
+            LANGFUSE_PUBLIC_KEY=${{ secrets.LANGFUSE_PUBLIC_KEY }}
+            LANGFUSE_SECRET_KEY=${{ secrets.LANGFUSE_SECRET_KEY }}

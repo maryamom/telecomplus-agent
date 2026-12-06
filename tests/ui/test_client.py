@@ -34,10 +34,38 @@ def test_login_unknown_token() -> None:
 
 
 def test_payloads() -> None:
-    assert chat_payload(7, "hi", "t") == {"customer_id": 7, "message": "hi", "thread_id": "t"}
-    assert confirm_payload(7, "t", ACTION, False)["approved"] is False
+    # The demo talks to the graph, so actions come back for confirmation.
+    assert chat_payload(7, "hi", "t") == {
+        "customer_id": 7,
+        "message": "hi",
+        "thread_id": "t",
+        "agent": "graph",
+    }
     with pytest.raises(UIError):
         chat_payload(7, "  ", "t")
+
+
+def test_confirm_payload_matches_the_api_schema() -> None:
+    # api.main.ConfirmRequest forbids extra fields and expects `decision`.
+    from api.main import ConfirmRequest
+
+    for approve, decision in ((True, "confirm"), (False, "reject")):
+        body = confirm_payload(7, "t", approve)
+        assert body == {"customer_id": 7, "thread_id": "t", "decision": decision}
+        ConfirmRequest.model_validate(body)
+
+
+def test_requests_carry_the_bearer_token_when_given() -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return httpx.Response(200, json={"thread_id": "t", "answer": {"text": "ok"}})
+
+    api = _api(httpx.MockTransport(handler))
+    api.chat(7, "hi", "t", token="tok")
+    api.chat(7, "hi", "t")
+    assert seen == ["Bearer tok", None]
 
 
 def test_format_sources() -> None:
@@ -68,4 +96,4 @@ def test_api_error_and_unreachable() -> None:
         raise httpx.ConnectError("down")
 
     with pytest.raises(UIError, match="unreachable"):
-        _api(httpx.MockTransport(boom)).confirm(7, "t", ACTION, True)
+        _api(httpx.MockTransport(boom)).confirm(7, "t", True)

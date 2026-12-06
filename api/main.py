@@ -7,11 +7,14 @@ graph proposes a write action it pauses (LangGraph `interrupt`) and `/chat` retu
 `answer.pending_action`. `POST /confirm` resumes the thread with `confirm` or `reject`; only
 `confirm` runs the action. Threads are saved by a Postgres checkpointer, so they survive a restart.
 
-There is no authentication yet, so the API is for LOCAL USE ONLY and must not be exposed until an
-authentication layer derives `customer_id` from the session. Meanwhile the body's `customer_id`
-stands in for the authenticated session and is turned into a `Session` here, before the agent
-sees anything. The message text is never used to pick the customer. A thread belongs to the
-customer that started it: any other customer gets a 404 for it.
+Authentication: with `API_REQUIRE_TOKEN=true` (mandatory for any deployment reachable from the
+network) every /chat and /confirm call needs `Authorization: Bearer <token>`, looked up in the
+same `MCP_TOKENS` table as the Data MCP server; the token's customer must equal the body's
+`customer_id` (401 without a valid token, 403 for another customer). With the flag off (local
+runs, the evaluation) the body's `customer_id` stands in for the authenticated session. Either
+way it becomes a `Session` here, before the agent sees anything; the message text is never used
+to pick the customer. A thread belongs to the customer that started it: any other customer gets
+a 404 for it.
 """
 
 import uuid
@@ -20,7 +23,7 @@ from contextlib import AbstractContextManager, asynccontextmanager, contextmanag
 from typing import Annotated, Any, Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -36,6 +39,7 @@ from agent.state import initial_state
 from common import llm
 from common.contracts import AgentAnswer, Session
 from common.settings import get_settings
+from mcp_server import auth
 
 MAX_MESSAGE_CHARS = 2000
 
@@ -98,10 +102,36 @@ def get_graph_factory() -> GraphFactory:
     return factory
 
 
-app = FastAPI(title="TelecomPlus Agent API", version="0.2.0", lifespan=lifespan)
+def get_token_table() -> dict[str, int] | None:
+    """FastAPI dependency: the bearer-token table when tokens are required, else None."""
+    if not get_settings().api_require_token:
+        return None
+    return auth.parse_tokens(auth.get_auth_settings().mcp_tokens.get_secret_value())
+
+
+def check_caller(
+    customer_id: int, authorization: str | None, tokens: dict[str, int] | None
+) -> None:
+    """Reject a call whose bearer token is missing, unknown, or owned by another customer."""
+    if tokens is None:
+        return
+    session = auth.session_for_token(authorization, tokens)
+    if session is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "missing or invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if session.customer_id != customer_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "token does not match the customer")
+
+
+app = FastAPI(title="TelecomPlus Agent API", version="0.3.0", lifespan=lifespan)
 
 Factory = Annotated[GraphFactory, Depends(get_graph_factory)]
 Toolboxes = Annotated[ToolboxFactory, Depends(get_toolbox_factory)]
+Tokens = Annotated[dict[str, int] | None, Depends(get_token_table)]
+AuthHeader = Annotated[str | None, Header()]
 
 
 def _config(thread_id: str) -> RunnableConfig:
@@ -151,8 +181,15 @@ def _baseline_chat(
 
 
 @app.post("/chat")
-async def chat(request: ChatRequest, factory: Factory, toolboxes: Toolboxes) -> ChatResponse:
+async def chat(
+    request: ChatRequest,
+    factory: Factory,
+    toolboxes: Toolboxes,
+    tokens: Tokens,
+    authorization: AuthHeader = None,
+) -> ChatResponse:
     """Run one message. A graph thread that waits for a confirmation accepts no new message."""
+    check_caller(request.customer_id, authorization, tokens)
     session = Session(customer_id=request.customer_id)
     if request.agent == "baseline":
         return await run_in_threadpool(_baseline_chat, request, session, toolboxes)
@@ -164,8 +201,11 @@ async def chat(request: ChatRequest, factory: Factory, toolboxes: Toolboxes) -> 
 
 
 @app.post("/confirm")
-async def confirm(request: ConfirmRequest, factory: Factory) -> ChatResponse:
+async def confirm(
+    request: ConfirmRequest, factory: Factory, tokens: Tokens, authorization: AuthHeader = None
+) -> ChatResponse:
     """Resume a paused thread. Confirming twice is a 409, so an action runs at most once."""
+    check_caller(request.customer_id, authorization, tokens)
     session = Session(customer_id=request.customer_id)
     graph = factory(session)
     snapshot = await _owned_state(graph, request.thread_id, session)

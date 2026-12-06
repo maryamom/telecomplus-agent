@@ -9,7 +9,7 @@ not implemented yet and traces leave the machine.
 import os
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -343,3 +343,53 @@ def embed(texts: list[str]) -> list[list[float]]:
 
     items = _send(EMBEDDING_ROLE, model, settings, call).data
     return [item["embedding"] for item in sorted(items, key=lambda item: item["index"])]
+
+
+class EmbeddingCache:
+    """Thread-safe LRU cache of query vectors, keyed by (model, text). Counts hits and misses."""
+
+    def __init__(self, size: int) -> None:
+        self.size = size
+        self.hits = 0
+        self.misses = 0
+        self._items: OrderedDict[tuple[str, str], list[float]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple[str, str]) -> list[float] | None:
+        with self._lock:
+            vector = self._items.get(key)
+            if vector is None:
+                self.misses += 1
+                return None
+            self._items.move_to_end(key)
+            self.hits += 1
+            return list(vector)
+
+    def put(self, key: tuple[str, str], vector: list[float]) -> None:
+        if self.size <= 0:
+            return
+        with self._lock:
+            self._items[key] = list(vector)
+            self._items.move_to_end(key)
+            while len(self._items) > self.size:
+                self._items.popitem(last=False)
+
+
+@lru_cache
+def _embedding_cache(size: int) -> EmbeddingCache:
+    return EmbeddingCache(size)
+
+
+def embed_query(text: str) -> list[float]:
+    """Embedding of one search query, served from memory when the same text was embedded before.
+
+    Use it for queries only: indexing calls `embed` directly so documents are never cached.
+    """
+    settings = get_settings()
+    cache = _embedding_cache(settings.embedding_cache_size)
+    key = (settings.model_embedding, text)
+    if (vector := cache.get(key)) is not None:
+        return vector
+    vector = embed([text])[0]
+    cache.put(key, vector)
+    return vector

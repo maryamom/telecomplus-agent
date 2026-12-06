@@ -80,6 +80,12 @@ def _isolate_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(llm, "get_settings", lambda: defaults)
 
 
+@pytest.fixture(autouse=True)
+def _fresh_embedding_cache() -> None:
+    """Each test starts with an empty query-embedding cache (it is process-wide)."""
+    llm._embedding_cache.cache_clear()
+
+
 @pytest.fixture
 def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
     """Scripted LLM with no network, no `.env`, no Langfuse, no real waiting."""

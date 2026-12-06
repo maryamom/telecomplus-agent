@@ -50,7 +50,7 @@ def search_faq(query: str, k: int = 3) -> list[FaqPassage]:
         raise ValueError(f"k must be between 1 and {MAX_FAQ_RESULTS}")
     if not query.strip():
         raise ValueError("empty query")
-    vector = llm.embed([query])[0]
+    vector = llm.embed_query(query)
     with psycopg.connect(get_settings().database_url_ro) as conn:
         return index_faq.search_by_vector(conn, vector, k)
 

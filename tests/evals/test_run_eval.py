@@ -253,3 +253,28 @@ def test_cache_key_changes_with_model_or_item() -> None:
     a = run_eval.cache_key(item, "baseline", {"judge": "m1"})
     assert a != run_eval.cache_key(item, "baseline", {"judge": "m2"})
     assert a != run_eval.cache_key(item, "graph", {"judge": "m1"})
+
+
+@pytest.mark.parametrize(
+    ("agent", "fast", "label"),
+    [("graph", True, "graph-fast"), ("graph", False, "graph"), ("baseline", True, "baseline")],
+)
+def test_variant_label(agent: str, fast: bool, label: str) -> None:
+    assert run_eval.variant_label(agent, fast) == label
+
+
+def test_fast_path_run_never_reuses_or_overwrites_the_graph_results(
+    fake_llm: FakeLLM, testset: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fast = llm.get_settings().model_copy(update={"graph_fast_path": True})
+    monkeypatch.setattr(run_eval, "get_settings", lambda: fast)
+    fake_llm.script(GOOD, GOOD)
+    args = ["--testset", str(testset), "--set", "full", "--runs", "1", "--workers", "1"]
+    args += ["--agent", "graph", "--results-dir", str(tmp_path / "results")]
+    args += ["--baseline", str(tmp_path / "no_baseline.json")]
+    assert run_eval.main(args, agent_fn=good_agent, reference_fn=reference) == 0
+    (path,) = (tmp_path / "results").glob("*.json")
+    assert path.name.endswith("_graph-fast.json")
+    assert json.loads(path.read_text())["agent"] == "graph-fast"
+    assert (tmp_path / "results" / ".cache" / "run_eval" / "graph-fast").is_dir()
+    assert len(fake_llm.calls) == 2  # both items judged: nothing came from a cache

@@ -150,6 +150,15 @@ def select_items(
     return [item for item in items if item.id in wanted]
 
 
+def variant_label(agent: str, graph_fast_path: bool) -> str:
+    """Name of what is measured: `graph-fast` for the graph with GRAPH_FAST_PATH=true.
+
+    Used for the cache key, the cache folder and the result file, so a fast-path run never
+    reuses or overwrites the results of the default graph.
+    """
+    return f"{agent}-fast" if agent == "graph" and graph_fast_path else agent
+
+
 def cache_key(item: TestItem, agent: str, models: Mapping[str, str]) -> str:
     """Changes with the item, the agent or a model, so stale entries are redone."""
     lines = [
@@ -714,22 +723,23 @@ def main(
     except AgentUnavailableError as exc:
         print(f"cannot run agent {args.agent!r}: {exc}", file=sys.stderr)
         return 2
+    label = variant_label(args.agent, settings.graph_fast_path)
     results, unfinished = run_all(
         items,
         args.runs,
-        args.agent,
+        label,
         agent_fn,
         reference_fn or database_reference(),
         judge_fn or judging.judge_answer,
         models,
-        args.cache_dir or args.results_dir / ".cache" / "run_eval" / args.agent,
+        args.cache_dir or args.results_dir / ".cache" / "run_eval" / label,
         args.workers,
     )
     if unfinished:
         print(f"unfinished: {', '.join(unfinished)}; run again to resume", file=sys.stderr)
         return 1
-    summary = summarize(results, args.agent, args.testset.name, args.runs, models)
-    output = args.results_dir / f"{summary['date']}_{args.agent}.json"
+    summary = summarize(results, label, args.testset.name, args.runs, models)
+    output = args.results_dir / f"{summary['date']}_{label}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(format_table(summary))

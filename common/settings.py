@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     # evaluation; ON for any deployment reachable from the network (see docs/deploy.md).
     api_require_token: bool = False
 
+    # Latency "fast path" of the supervisor graph (off by default, the measured 2026-12-06 setup):
+    # the input guard runs at the same time as the first routing call instead of before it, and
+    # once the routed specialists have answered without error the graph writes the answer
+    # directly instead of asking the router a second time. Same models, same guards.
+    graph_fast_path: bool = False
+
     # Defaults wait about two minutes in total, longer than a per-minute limit window.
     llm_max_retries: int = Field(default=6, ge=0)
     llm_backoff_seconds: float = Field(default=2.0, gt=0)

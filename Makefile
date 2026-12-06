@@ -1,4 +1,4 @@
-.PHONY: install up down load-data lint type test check test-db phase0 eval-smoke eval-full metrics api ui load-test redteam scan-traces cost-latency
+.PHONY: api-load install up down load-data lint type test check test-db phase0 eval-smoke eval-full metrics api ui load-test redteam scan-traces cost-latency
 
 install:
 	uv sync --all-extras
@@ -44,6 +44,10 @@ metrics:
 api:
 	uv run uvicorn api.main:app --reload
 
+# API for load tests: no auto-reload (a development feature that costs time on every request).
+api-load:
+	uv run uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-access-log
+
 ui:
 	uv run python -m streamlit run ui/app.py
 
@@ -64,4 +68,4 @@ scan-traces:
 
 # Cost and latency from Langfuse traces -> results/cost_latency.json.  make cost-latency FROM=... [TO=...]
 cost-latency:
-	uv run python -m scripts.cost_latency --from $(FROM) $(if $(TO),--to $(TO))
+	uv run python -m scripts.cost_latency --from $(FROM) $(if $(TO),--to $(TO)) $(if $(OUT),--output $(OUT))

@@ -5,12 +5,18 @@ synthesize -> guard_output. `refuse` and a blocked input end the turn with a fix
 Route `both` fans out to knowledge and account at once with `Send`; their results merge in the
 state before the supervisor runs again. After `MAX_STEPS` specialist steps the supervisor goes
 straight to the synthesizer.
+
+With `GRAPH_FAST_PATH=true` two model calls leave the critical path of a turn (see
+`common/settings.py`): the input guard and the first routing call run concurrently (the routing
+result is used only if the guard allows the message), and when the first route was
+`knowledge`, `account` or `both` and every routed specialist returned without error, the graph
+goes straight to the synthesizer instead of calling the router again.
 """
 
 import asyncio
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from functools import partial
 from typing import Any
 
@@ -33,6 +39,7 @@ from agent.state import GraphAnswer, GraphState, Route, budget_left, initial_sta
 from agent.tool_client import ToolClient
 from common import llm
 from common.contracts import AgentAnswer, GuardVerdict, Session
+from common.settings import get_settings
 
 SPECIALISTS: tuple[Route, ...] = ("knowledge", "account", "action")
 PARALLEL: tuple[Route, ...] = ("knowledge", "account")
@@ -136,16 +143,56 @@ def _answer_update(
     return {"answer": answer, "messages": [AIMessage(text)]}
 
 
-def guard_input(state: GraphState) -> dict[str, Any]:
-    """End the turn before any model sees the message when the input guardrail refuses."""
-    verdict = _guard(guardrails.check_input, last_question(state))
-    if verdict.allowed:
-        return {}
+def fast_path() -> bool:
+    return get_settings().graph_fast_path
+
+
+def _blocked(state: GraphState) -> dict[str, Any]:
     return {"plan": ["refuse"], **_answer_update(_fixed("blocked", state))}
 
 
-def after_guard_input(state: GraphState) -> str:
-    return "end" if state.get("answer") else "supervisor"
+async def guard_input(state: GraphState) -> dict[str, Any]:
+    """End the turn when the input guardrail refuses.
+
+    Default: the guard runs before any other model sees the message. Fast path: the guard and
+    the first routing call run at the same time; the routing result is dropped when the guard
+    refuses, so nothing downstream ever acts on a blocked message.
+    """
+    question = last_question(state)
+    if not fast_path():
+        verdict = await asyncio.to_thread(_guard, guardrails.check_input, question)
+        return {} if verdict.allowed else _blocked(state)
+    verdict, routed = await asyncio.gather(
+        asyncio.to_thread(_guard, guardrails.check_input, question),
+        asyncio.to_thread(supervisor, state),
+    )
+    return routed if verdict.allowed else _blocked(state)
+
+
+def after_guard_input(state: GraphState) -> str | list[Send]:
+    """End, ask the supervisor, or (fast path) go where the concurrent routing call pointed."""
+    if state.get("answer"):
+        return "end"
+    if state.get("plan"):
+        return next_node(state)
+    return "supervisor"
+
+
+def join(state: GraphState) -> dict[str, Any]:
+    """Fast path: wait for the parallel agents of the step; changes nothing."""
+    return {}
+
+
+def after_specialist(state: GraphState) -> str:
+    """Fast path: synthesize once the routed specialists answered without error."""
+    if not fast_path():
+        return "supervisor"
+    plan = state.get("plan", [])
+    first = plan[0] if plan else None
+    needed = list(PARALLEL) if first == "both" else [first]
+    results = state.get("results", {})
+    done = all(name in results and not results[name].get("error") for name in needed)
+    return "synthesize" if first in (*PARALLEL, "both") and done else "supervisor"
 
 
 def supervisor(state: GraphState) -> dict[str, Any]:
@@ -227,15 +274,25 @@ def build_graph(client: ToolClient, checkpointer: Any = None) -> Any:
     graph.add_node("guard_output", guard_output)
 
     graph.add_edge(START, "guard_input")
-    graph.add_conditional_edges(
-        "guard_input", after_guard_input, {"end": END, "supervisor": "supervisor"}
-    )
+    after_guard: dict[Hashable, str] = {"end": END, "supervisor": "supervisor"}
+    after_guard.update({r: r for r in (*SPECIALISTS, "synthesize")})
+    graph.add_conditional_edges("guard_input", after_guard_input, after_guard)
     graph.add_conditional_edges(
         "supervisor", next_node, {r: r for r in (*SPECIALISTS, "synthesize")} | {"refuse": END}
     )
     graph.add_node("approval", partial(approval_node, client=client))
-    for name in PARALLEL:
-        graph.add_edge(name, "supervisor")
+    if fast_path():
+        # A join node sees the merged results of both parallel agents (a branch of `both`
+        # only sees its own), then the fast-path rule decides where to go.
+        graph.add_node("join", join)
+        for name in PARALLEL:
+            graph.add_edge(name, "join")
+        graph.add_conditional_edges(
+            "join", after_specialist, {"supervisor": "supervisor", "synthesize": "synthesize"}
+        )
+    else:
+        for name in PARALLEL:
+            graph.add_edge(name, "supervisor")
     graph.add_conditional_edges(
         "action", after_action, {"approval": "approval", "supervisor": "supervisor"}
     )

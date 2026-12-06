@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     # directly instead of asking the router a second time. Same models, same guards.
     graph_fast_path: bool = False
 
+    # Query embeddings kept in memory (least recently used dropped first); 0 turns it off.
+    # A cached vector is the one the provider returned for the same text and model, so search
+    # results are unchanged; only the provider call is saved.
+    embedding_cache_size: int = Field(default=1024, ge=0)
+
     # Defaults wait about two minutes in total, longer than a per-minute limit window.
     llm_max_retries: int = Field(default=6, ge=0)
     llm_backoff_seconds: float = Field(default=2.0, gt=0)

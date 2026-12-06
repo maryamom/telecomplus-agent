@@ -51,15 +51,30 @@ gcloud config set project "$PROJECT"
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com
 gcloud artifacts repositories create telecomplus --repository-format=docker --location="$REGION"
 
-# Service account used by GitHub Actions
+# Service account used by GitHub Actions, with only the roles the deployment needs
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
 gcloud iam service-accounts create github-deployer
 SA="github-deployer@$PROJECT.iam.gserviceaccount.com"
 for role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role="$role"
 done
-gcloud iam service-accounts keys create key.json --iam-account="$SA"
-# Paste the content of key.json into the GCP_SA_KEY secret, then delete the file:
-rm key.json
+
+# Keyless authentication (Workload Identity Federation): GitHub's OIDC token is exchanged for
+# short-lived credentials, and only this repository may impersonate the service account.
+# No JSON key exists, so none can leak (new organisations also block key creation by default).
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc github-repo --location=global \
+  --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository \
+  --attribute-condition="assertion.repository=='<owner>/<repo>'"
+PN=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PN/locations/global/workloadIdentityPools/github/attribute.repository/<owner>/<repo>"
+echo "GCP_WIF_PROVIDER=projects/$PN/locations/global/workloadIdentityPools/github/providers/github-repo"
+
+# Keep only the 2 newest images (storage beyond 0.5 GB is billed)
+echo '[{"name":"keep-2","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},{"name":"delete-rest","action":{"type":"Delete"},"condition":{"tagState":"ANY"}}]' > policy.json
+gcloud artifacts repositories set-cleanup-policies telecomplus --location="$REGION" --policy=policy.json --no-dry-run
 ```
 
 Cloud Run's free tier covers this demo when it scales to zero (`--min-instances=0`); the first
@@ -71,7 +86,8 @@ request after a pause takes a few seconds (cold start). Set a budget alert in th
 |---|---|
 | `GCP_PROJECT_ID` | your project id — **its presence switches the deployment on** |
 | `GCP_REGION` | e.g. `europe-west1` (same as the Artifact Registry repository) |
-| `GCP_SA_KEY` | content of `key.json` |
+| `GCP_WIF_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github-repo` |
+| `GCP_SERVICE_ACCOUNT` | `github-deployer@<project>.iam.gserviceaccount.com` |
 | `DATABASE_URL` | Neon owner URL (the API stores conversation checkpoints with it) |
 | `DATABASE_URL_RO` | Neon `agent_ro` URL (all customer data is read through it) |
 | `REDIS_URL` | Upstash URL |

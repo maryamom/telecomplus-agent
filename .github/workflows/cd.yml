@@ -42,15 +42,21 @@ jobs:
     needs: gate
     if: needs.gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # GitHub OIDC token, exchanged for short-lived Google credentials
     env:
       REGION: ${{ secrets.GCP_REGION }}
       PROJECT: ${{ secrets.GCP_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
 
+      # Keyless: Workload Identity Federation. Only this repository can impersonate the deployer
+      # service account (attribute condition on the provider); no long-lived key is stored.
       - uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 

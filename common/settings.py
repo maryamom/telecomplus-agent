@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     gemini_rpm: int = Field(default=10, gt=0)
     openai_rpm: int = Field(default=60, gt=0)
 
+    # Require `Authorization: Bearer <token>` on /chat and /confirm. The token is looked up in
+    # MCP_TOKENS and must belong to the customer named in the request. Off for local runs and the
+    # evaluation; ON for any deployment reachable from the network (see docs/deploy.md).
+    api_require_token: bool = False
+
     # Defaults wait about two minutes in total, longer than a per-minute limit window.
     llm_max_retries: int = Field(default=6, ge=0)
     llm_backoff_seconds: float = Field(default=2.0, gt=0)

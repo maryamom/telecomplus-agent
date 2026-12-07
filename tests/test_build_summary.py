@@ -15,12 +15,11 @@ def test_rounding_is_half_up() -> None:
     assert bs.sec(15881.5) == "15.9 s" and bs.sec(503.1) == "503 ms"
 
 
-def test_committed_outputs_match_the_result_files(tmp_path: Path) -> None:
-    """docs/SUMMARY.md and docs/CV_BULLETS.md are exactly what the script writes."""
-    summary, cv = tmp_path / "s.md", tmp_path / "c.md"
-    assert bs.main(["--summary", str(summary), "--cv", str(cv)]) == 0
+def test_committed_summary_matches_the_result_files(tmp_path: Path) -> None:
+    """docs/SUMMARY.md is exactly what the script writes from results/."""
+    summary = tmp_path / "s.md"
+    assert bs.main(["--summary", str(summary)]) == 0
     assert summary.read_text() == (ROOT / "docs" / "SUMMARY.md").read_text()
-    assert cv.read_text() == (ROOT / "docs" / "CV_BULLETS.md").read_text()
 
 
 def test_numbers_come_from_the_files(tmp_path: Path) -> None:
@@ -29,14 +28,9 @@ def test_numbers_come_from_the_files(tmp_path: Path) -> None:
     final = json.loads((results / "load_test_fast2.json").read_text())
     final["p95_ms"] = 4321
     (results / "load_test_fast2.json").write_text(json.dumps(final))
-    cv = tmp_path / "c.md"
-    assert (
-        bs.main(
-            ["--results-dir", str(results), "--summary", str(tmp_path / "s.md"), "--cv", str(cv)]
-        )
-        == 0
-    )
-    assert "à 4 s sous" in cv.read_text()
+    summary = tmp_path / "s.md"
+    assert bs.main(["--results-dir", str(results), "--summary", str(summary)]) == 0
+    assert "**4.3 s**" in summary.read_text()
 
 
 def test_cache_hit_rate_from_step_counts() -> None:
@@ -46,22 +40,10 @@ def test_cache_hit_rate_from_step_counts() -> None:
 
 
 def test_missing_file_is_an_error(tmp_path: Path) -> None:
-    assert (
-        bs.main(
-            [
-                "--results-dir",
-                str(tmp_path),
-                "--summary",
-                str(tmp_path / "s"),
-                "--cv",
-                str(tmp_path / "c"),
-            ]
-        )
-        == 1
-    )
+    assert bs.main(["--results-dir", str(tmp_path), "--summary", str(tmp_path / "s")]) == 1
 
 
-def test_bullets_say_simulated_and_model_judgement() -> None:
-    text = (ROOT / "docs" / "CV_BULLETS.md").read_text()
-    assert "simulés" in text and "simulated users" in text
-    assert "human" not in text.lower().replace("human approval", "")
+def test_summary_says_simulated_and_model_judgement() -> None:
+    text = (ROOT / "docs" / "SUMMARY.md").read_text()
+    assert "simulated users" in text and "model judgement" in text
+    assert "human labels" in text  # only in "not human labels"

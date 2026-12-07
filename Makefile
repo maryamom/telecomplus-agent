@@ -1,4 +1,4 @@
-.PHONY: api-load install up down load-data lint type test check test-db phase0 eval-smoke eval-full metrics api ui load-test redteam scan-traces cost-latency
+.PHONY: summary api-load install up down load-data lint type test check test-db phase0 eval-smoke eval-full metrics api ui load-test redteam scan-traces cost-latency
 
 install:
 	uv sync --all-extras
@@ -37,6 +37,9 @@ eval-smoke:
 
 eval-full:
 	uv run python -m evals.run_eval --set full --runs 5
+
+summary:
+	uv run python -m scripts.build_summary
 
 metrics:
 	uv run python -m scripts.build_metrics

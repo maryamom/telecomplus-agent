@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-07",
+  "tool": "locust",
+  "host": "http://localhost:8000",
+  "simulated_users": 20,
+  "duration_s": 599.5,
+  "requests": 197,
+  "failures": 0,
+  "error_rate": 0.0,
+  "requests_per_s": 0.398,
+  "p50_ms": 5100,
+  "p95_ms": 13000,
+  "endpoint": "POST /chat (agent=graph)",
+  "questions": "single-turn faq, account and both items of evals/testset_v1.jsonl"
+}
